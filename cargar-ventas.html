@@ -167,15 +167,18 @@ function fechaCelda(v) {
   return m.toISOString().slice(0, 10);
 }
 
-// Artículos que el informe de ventas de Power BI (Diego) no cuenta como
+// Líneas que el informe de ventas de Power BI (Diego) no cuenta como
 // venta de la agrotienda. Reconciliado línea a línea el 26-dic-2026:
-//   - MP001 (fruta de palma): nunca cuenta, es de la extractora.
-//   - SEM (semilla de palma): cuenta hasta 2025; desde 2026 no.
-function articuloExcluido(codigo, fecha) {
+//   - MP001 (fruta de palma): es de la extractora.
+//   - Cuentas 41351604 y 41750108: venta y nota crédito de semilla.
+//   - Semilla de palma HIBRIDO FORTUNA e HIBRIDO CLASSIC, aunque venga
+//     en la cuenta de insumos (así quedó de 2022 a 2025).
+function lineaExcluida(codigo, producto, cuenta) {
   const c = (codigo || '').toString().trim().toUpperCase();
+  const p = (producto || '').toString().toUpperCase();
   if (c === 'MP001') return true;
-  if (prefijoLetras(c) === 'SEM') return !(fechaCelda(fecha) && fechaCelda(fecha) < '2026-01-01');
-  return false;
+  if (['41351604', '41750108'].includes((cuenta || '').toString().trim())) return true;
+  return prefijoLetras(c) === 'SEM' && /HIBRIDO (FORTUNA|CLASSIC)/.test(p);
 }
 
 // Junta las hojas tomando cada factura de una sola: la hoja con la fecha
@@ -200,6 +203,21 @@ function unirHojas(hojas, mapa) {
   return { filas, repetidas };
 }
 
+// Facturas que el archivo trae anuladas (Cancelado = Y en todas sus
+// líneas). Si alguna línea viene en N, la factura no se toca. El valor C
+// tampoco: es el documento que anula, con numeración propia.
+function facturasAnuladas(json, mapa) {
+  const m = new Map();
+  for (const r of json) {
+    const factura = String(r[mapa.factura] || '').trim();
+    if (!factura) continue;
+    const y = String(r[mapa.cancelado] || '').trim().toUpperCase() === 'Y';
+    const x = m.get(factura);
+    if (x) x.y = x.y && y; else m.set(factura, { factura, fecha: mapa.fecha ? r[mapa.fecha] : null, y });
+  }
+  return [...m.values()].filter(x => x.y && x.fecha).map(({ factura, fecha }) => ({ factura, fecha }));
+}
+
 function totalesPorMes(lista) {
   const m = {};
   lista.forEach(f => {
@@ -213,6 +231,7 @@ const fmtPesos = v => '$' + Math.round(v).toLocaleString('es-CO');
 /*REGLAS-FIN*/
 
 let filas = [];
+let anuladas = [];
 let sesionActual = null;
 let mensajeResultado = '';
 
@@ -222,7 +241,7 @@ function render() {
 
   document.getElementById('wrap').innerHTML = `
     <div class="aviso">
-      ℹ️ Esta pantalla <b>agrega</b> al histórico de ventas — no reemplaza ni borra nada (a diferencia de la carga de inventario). Si subes el mismo archivo dos veces, o rangos de fecha que se solapan, las líneas repetidas (misma factura + mismo artículo) se actualizan, no se duplican. Regla de inclusión, igualada al informe de ventas de Power BI (dic-2026): cuenta contable (AcctCode) que empiece por <b>4135</b> (venta) o <b>4175</b> (nota crédito, se resta sola); <b>Cancelado = N</b> exactamente (cualquier otro valor, incluida una casilla vacía, se excluye); centro de costo (OcrCode) que reconozca una de las 2 sedes (Carepa se trata como Chigorodó, por el traslado); y se excluyen la <b>fruta de palma</b> (MP001) y, desde 2026, la <b>semilla de palma</b> (prefijo "SEM") — el resto de grupos, incluidos NOLI y AGROLAB, sí cuentan como venta real de la agrotienda. Si la misma factura trae el mismo artículo en más de una línea (ej. por cambio de precio a mitad de línea), se suman antes de subir, para no perder valor. Si el mismo período viene repetido en varias hojas, cada factura se cuenta <b>una sola vez</b>. Contado/Crédito se calcula solo: mismo día entre fecha de contabilización y fecha de vencimiento = Contado, con plazo = Crédito.
+      ℹ️ Esta pantalla <b>agrega</b> al histórico de ventas — no reemplaza lo ya cargado (a diferencia de la carga de inventario). Lo único que quita son las facturas que el archivo traiga <b>anuladas</b> (Cancelado = Y) y que ya estuvieran cargadas. Si subes el mismo archivo dos veces, o rangos de fecha que se solapan, las líneas repetidas (misma factura + mismo artículo) se actualizan, no se duplican. Regla de inclusión, igualada al informe de ventas de Power BI (dic-2026): cuenta contable (AcctCode) que empiece por <b>4135</b> (venta) o <b>4175</b> (nota crédito, se resta sola); <b>Cancelado = N</b> exactamente (cualquier otro valor, incluida una casilla vacía, se excluye); centro de costo (OcrCode) que reconozca una de las 2 sedes (Carepa se trata como Chigorodó, por el traslado); y se excluyen la <b>fruta de palma</b> (MP001) y la <b>semilla de palma</b> (cuentas 41351604 y 41750108, y los híbridos Fortuna y Classic) — el resto de grupos, incluidos NOLI y AGROLAB, sí cuentan como venta real de la agrotienda. Si la misma factura trae el mismo artículo en más de una línea (ej. por cambio de precio a mitad de línea), se suman antes de subir, para no perder valor. Si el mismo período viene repetido en varias hojas, cada factura se cuenta <b>una sola vez</b>. Contado/Crédito se calcula solo: mismo día entre fecha de contabilización y fecha de vencimiento = Contado, con plazo = Crédito.
     </div>
     <div class="card">
       <h3>1. Selecciona el archivo Excel</h3>
@@ -307,6 +326,7 @@ function bind() {
     const repetidasEntreHojas = union.repetidas;
 
     const totalFilasArchivo = json.length;
+    anuladas = facturasAnuladas(json, mapa);
 
     filas = json.map(row => ({
       factura: String(row[mapa.factura] || '').trim(),
@@ -328,7 +348,7 @@ function bind() {
       .filter(f => f.sede)
       .filter(f => f._cancelado === 'N')
       .filter(f => esCuentaDeVentaOND(f._acctCode))
-      .filter(f => !articuloExcluido(f.codigo_sap, f.fecha))
+      .filter(f => !lineaExcluida(f.codigo_sap, f.producto, f._acctCode))
       .map(({ _acctCode, _cancelado, ...resto }) => ({ ...resto, cancelado: _cancelado, acctcode: _acctCode }));
 
     // Colapsar líneas duplicadas del mismo archivo (19-sep-2026): SAP a
@@ -366,12 +386,16 @@ function bind() {
     if (repetidasEntreHojas) {
       mensajeResultado += `<div class="msg" style="background:#fff3d6;color:#7a5b00">ℹ️ ${repetidasEntreHojas} filas estaban repetidas en otra hoja del mismo archivo y se contaron una sola vez.</div>`;
     }
+    if (anuladas.length) {
+      mensajeResultado += `<div class="msg" style="background:#fff3d6;color:#7a5b00">ℹ️ El archivo trae ${anuladas.length} facturas anuladas. No se suman, y las que ya estén en el CRM se quitan al confirmar.</div>`;
+    }
 
     render();
   });
 
   document.getElementById('btn-cancelar')?.addEventListener('click', () => {
     filas = [];
+    anuladas = [];
     mensajeResultado = '';
     render();
   });
@@ -416,6 +440,24 @@ function bind() {
       }
     }
 
+    // Solo cuando todas las ventas entraron bien: quitar las anuladas.
+    const quitadas = [];
+    let valorQuitado = 0;
+    for (let i = 0; !errorMsg && i < anuladas.length; i += 100) {
+      btn.textContent = 'Revisando facturas anuladas...';
+      try {
+        const resp = await fetch('/api/cargar-ventas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sesionActual.access_token}` },
+          body: JSON.stringify({ anuladas: anuladas.slice(i, i + 100) }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) { errorMsg = 'Las ventas entraron, pero no se pudieron quitar las anuladas: ' + (data.error || 'error'); break; }
+        quitadas.push(...(data.quitadas || []));
+        valorQuitado += data.valorQuitado || 0;
+      } catch (e) { errorMsg = 'Las ventas entraron, pero no se pudieron quitar las anuladas: ' + e.message; }
+    }
+
     if (errorMsg) {
       mensajeResultado = `<div class="msg err">❌ ${errorMsg} (se alcanzaron a procesar ${totales.procesadas} líneas antes del error — puedes volver a subir el mismo archivo, las líneas ya cargadas se actualizan sin duplicarse)</div>`;
     } else {
@@ -429,9 +471,10 @@ function bind() {
           ${totales.duplicadosColapsados ? `<span class="chip-r">${totales.duplicadosColapsados} duplicadas en el archivo</span>` : ''}
           ${totales.sinFacturaOProducto ? `<span class="chip-r elim">${totales.sinFacturaOProducto} sin factura/producto</span>` : ''}
         </div>
-        <div class="msg ok">✅ Ventas cargadas correctamente${lotes.length > 1 ? ` (en ${lotes.length} lotes)` : ''}.</div>
+        <div class="msg ok">✅ Ventas cargadas correctamente${lotes.length > 1 ? ` (en ${lotes.length} lotes)` : ''}.${quitadas.length ? ` Se quitaron ${quitadas.length} facturas anuladas por ${fmtPesos(valorQuitado)}: ${quitadas.join(', ')}.` : ''}</div>
       `;
       filas = [];
+      anuladas = [];
     }
     render();
     cargarHistorial();

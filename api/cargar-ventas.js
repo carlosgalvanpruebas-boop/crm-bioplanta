@@ -43,8 +43,10 @@
 //   4) Artículos excluidos, igualados al informe de ventas de Power BI
 //      (Diego) línea a línea el 26-dic-2026:
 //        - MP001 (fruta de palma, es de la extractora): siempre.
-//        - SEM (semilla de palma): solo desde 2026. En 2024 y 2025 el
-//          informe de Diego sí cuenta sus ventas y notas crédito.
+//        - Cuentas 41351604 y 41750108 (venta y nota crédito de
+//          semilla de palma): siempre.
+//        - Semilla HIBRIDO FORTUNA e HIBRIDO CLASSIC, aunque venga en la
+//          cuenta de insumos 41351603 o 41750104 (2022 a 2025).
 //      Ningún otro prefijo se excluye aquí: NOLI
 //      (aceite/infusionados) y AGROLAB sí se venden de mostrador y sí
 //      cuentan como venta real de Agrotienda — confirmado reconciliando
@@ -71,11 +73,11 @@ function prefijoLetras(codigo) {
   return m ? m[1].toUpperCase() : '';
 }
 
-// Punto 4 de la regla de inclusión: MP001 (fruta de palma) nunca cuenta;
-// SEM (semilla de palma) cuenta hasta 2025 y se excluye desde 2026.
-function articuloExcluido(codigoSap, fecha) {
+// Punto 4 de la regla de inclusión (ver comentario de cabecera).
+function lineaExcluida(codigoSap, producto, cuenta) {
   if (codigoSap.toUpperCase() === 'MP001') return true;
-  return prefijoLetras(codigoSap) === 'SEM' && !(fecha && fecha < '2026-01-01');
+  if (['41351604', '41750108'].includes((cuenta || '').toString().trim())) return true;
+  return prefijoLetras(codigoSap) === 'SEM' && /HIBRIDO (FORTUNA|CLASSIC)/.test((producto || '').toUpperCase());
 }
 
 // Punto 1 de la regla de inclusión (ver comentario de cabecera).
@@ -168,6 +170,41 @@ module.exports = async (req, res) => {
     }
 
     const body = req.body || {};
+
+    // Facturas anuladas en SAP después de haberse cargado (26-dic-2026):
+    // se quitan solo si coinciden número de factura Y fecha, y queda en
+    // el historial cuáles fueron y por qué valor.
+    if (Array.isArray(body.anuladas)) {
+      const fechas = new Map();
+      for (const a of body.anuladas) {
+        const factura = ((a && a.factura) || '').toString().trim();
+        const fecha = fechaISO(a && a.fecha);
+        if (factura && fecha) fechas.set(factura, fecha);
+      }
+      if (!fechas.size) return res.status(200).json({ ok: true, quitadas: [], valorQuitado: 0 });
+      if (fechas.size > 200) return res.status(400).json({ error: 'Demasiadas facturas anuladas en una sola petición' });
+
+      const { data: halladas, error: buscarError } = await sbAdmin
+        .from('ventas').select('id, factura, fecha, valor').in('factura', [...fechas.keys()]);
+      if (buscarError) throw buscarError;
+      const sobran = (halladas || []).filter(v => String(v.fecha).slice(0, 10) === fechas.get(v.factura));
+      if (!sobran.length) return res.status(200).json({ ok: true, quitadas: [], valorQuitado: 0 });
+
+      const { error: borrarError } = await sbAdmin.from('ventas').delete().in('id', sobran.map(v => v.id));
+      if (borrarError) throw borrarError;
+
+      const quitadas = [...new Set(sobran.map(v => v.factura))];
+      const valorQuitado = sobran.reduce((t, v) => t + (Number(v.valor) || 0), 0);
+      await sbAdmin.from('sync_log').insert({
+        fecha: new Date().toISOString(),
+        modulo: 'ventas',
+        registros: sobran.length,
+        status: 'ok',
+        mensaje: `Cargado por ${perfil.nombre}: se quitaron ${quitadas.length} facturas anuladas en SAP (${sobran.length} líneas por $${Math.round(valorQuitado)}): ${quitadas.join(', ')}`,
+      });
+      return res.status(200).json({ ok: true, quitadas, valorQuitado });
+    }
+
     const filas = Array.isArray(body.ventas) ? body.ventas : null;
     if (!filas || !filas.length) {
       return res.status(400).json({ error: 'No llegó ninguna fila para cargar' });
@@ -203,7 +240,7 @@ module.exports = async (req, res) => {
       // SAP que no son productos de la agrotienda (Carlos, sep-2026).
       if (!codigo_sap) { omitidosSinCodigo++; continue; }
       const fechaContab = fechaISO(f.fecha);
-      if (articuloExcluido(codigo_sap, fechaContab)) { omitidosPorSemilla++; continue; }
+      if (lineaExcluida(codigo_sap, producto, f.acctcode)) { omitidosPorSemilla++; continue; }
       const fechaVenc = fechaISO(f.fecha_vencimiento);
       const fila = {
         factura,

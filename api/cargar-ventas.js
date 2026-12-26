@@ -40,9 +40,12 @@
 //      Chigorodó, antes del traslado) -> Chigorodó; BAJIRA/BAJIRÁ ->
 //      Belén de Bajirá. Cualquier otro centro de costo (de otra línea
 //      de negocio que comparte el mismo SAP) se excluye.
-//   4) Se excluyen SOLO los artículos cuyo código empiece por "SEM"
-//      (semilla de palma aceitera — es del vivero de la extractora, no
-//      de la agrotienda). Ningún otro prefijo se excluye aquí: NOLI
+//   4) Artículos excluidos, igualados al informe de ventas de Power BI
+//      (Diego) línea a línea el 26-dic-2026:
+//        - MP001 (fruta de palma, es de la extractora): siempre.
+//        - SEM (semilla de palma): solo desde 2026. En 2024 y 2025 el
+//          informe de Diego sí cuenta sus ventas y notas crédito.
+//      Ningún otro prefijo se excluye aquí: NOLI
 //      (aceite/infusionados) y AGROLAB sí se venden de mostrador y sí
 //      cuentan como venta real de Agrotienda — confirmado reconciliando
 //      contra Power BI mes a mes. Esta regla es propia de ventas y NO
@@ -68,8 +71,11 @@ function prefijoLetras(codigo) {
   return m ? m[1].toUpperCase() : '';
 }
 
-function esSemillaDePalma(codigoSap) {
-  return prefijoLetras(codigoSap) === 'SEM';
+// Punto 4 de la regla de inclusión: MP001 (fruta de palma) nunca cuenta;
+// SEM (semilla de palma) cuenta hasta 2025 y se excluye desde 2026.
+function articuloExcluido(codigoSap, fecha) {
+  if (codigoSap.toUpperCase() === 'MP001') return true;
+  return prefijoLetras(codigoSap) === 'SEM' && !(fecha && fecha < '2026-01-01');
 }
 
 // Punto 1 de la regla de inclusión (ver comentario de cabecera).
@@ -177,7 +183,7 @@ module.exports = async (req, res) => {
 
     for (const f of filas) {
       const factura = (f.factura || '').toString().trim();
-      const producto = (f.producto || '').toString().trim();
+      const producto = (f.producto || '').toString().trim() || (f.codigo_sap || '').toString().trim();
       if (!factura || !producto) { sinFacturaOProducto++; continue; }
 
       // La sede ya viene calculada desde el navegador (sedeDeCentroCosto sobre
@@ -196,9 +202,8 @@ module.exports = async (req, res) => {
       // "TRANSPORTE DE REPUESTOS CABLE VÍA") son movimientos sueltos de
       // SAP que no son productos de la agrotienda (Carlos, sep-2026).
       if (!codigo_sap) { omitidosSinCodigo++; continue; }
-      if (esSemillaDePalma(codigo_sap)) { omitidosPorSemilla++; continue; }
-
       const fechaContab = fechaISO(f.fecha);
+      if (articuloExcluido(codigo_sap, fechaContab)) { omitidosPorSemilla++; continue; }
       const fechaVenc = fechaISO(f.fecha_vencimiento);
       const fila = {
         factura,
@@ -245,7 +250,7 @@ module.exports = async (req, res) => {
       modulo: 'ventas',
       registros: limpios.length,
       status: 'ok',
-      mensaje: `Cargado por ${perfil.nombre}: ${limpios.length} líneas procesadas, ${omitidosPorSede} omitidas por no tener sede reconocida (OcrCode), ${omitidosPorCancelado} omitidas por estar canceladas, ${omitidosPorCuenta} omitidas por cuenta contable distinta de venta/NC, ${omitidosPorSemilla} omitidas por ser semilla de palma, ${omitidosSinCodigo} omitidas por no traer código SAP, ${duplicadosColapsados} duplicadas dentro del mismo archivo, ${sinFacturaOProducto} sin factura/producto válidos`,
+      mensaje: `Cargado por ${perfil.nombre}: ${limpios.length} líneas procesadas, ${omitidosPorSede} omitidas por no tener sede reconocida (OcrCode), ${omitidosPorCancelado} omitidas por estar canceladas, ${omitidosPorCuenta} omitidas por cuenta contable distinta de venta/NC, ${omitidosPorSemilla} omitidas por ser fruta o semilla de palma, ${omitidosSinCodigo} omitidas por no traer código SAP, ${duplicadosColapsados} duplicadas dentro del mismo archivo, ${sinFacturaOProducto} sin factura/producto válidos`,
     });
 
     return res.status(200).json({

@@ -36,9 +36,8 @@ th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--vbg)}
 th{color:var(--v2);font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;background:var(--vlt);position:sticky;top:0}
 tr:last-child td{border-bottom:none}
 tr:hover td{background:var(--vlt)}
-td.cat{color:#777;font-size:11.5px}
-td.nom{font-weight:700;color:var(--v1)}
-td.precio{font-weight:800;color:var(--v1);white-space:nowrap}
+td.nom{font-weight:700;color:var(--v1);overflow-wrap:anywhere}
+td.precio{font-weight:800;color:var(--v1);white-space:nowrap;text-align:right}
 td.stock,th.stock{text-align:right;white-space:nowrap}
 .stock-si{color:#256d3b;font-weight:700;font-size:12px}
 .stock-no{color:var(--vino);font-weight:700;font-size:12px}
@@ -68,10 +67,13 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   .wrap{padding:14px 12px 48px}
   .header{padding:13px 14px}
   .brand{font-size:14px}
-  .card,.tabla-wrap{padding:16px 14px;overflow-x:auto}
-  table{font-size:11.5px}
-  th,td{padding:7px 7px}
+  .tabla-wrap{padding:4px 6px}
+  table{font-size:13px}
+  th{font-size:10px;letter-spacing:0}
+  th,td{padding:10px 6px}
+  .sede-btn{padding:9px 14px}
 }
+.brand-sub{color:rgba(255,255,255,.9)}
 </style>
 </head>
 <body>
@@ -143,18 +145,16 @@ function render() {
         <thead>
           <tr>
             <th>Producto</th>
-            <th>Categoría</th>
             <th class="stock">Precio</th>
-            <th class="stock">Disponibilidad</th>
+            <th class="stock">Disponible</th>
           </tr>
         </thead>
         <tbody>
           ${filtrados.map(p => `
             <tr>
               <td class="nom">${p.producto}</td>
-              <td class="cat">${p.categoria}</td>
               <td class="precio">${p.precio ? fmtMoneda(p.precio) : '<span style="font-weight:600;font-size:12px;color:#6b6b60">Consúltalo en la tienda</span>'}</td>
-              <td class="stock"><span class="stock-si">✅ Disponible (${Number(p.stock).toLocaleString('es-CO')} und.)</span></td>
+              <td class="stock"><span class="stock-si">${Number(p.stock).toLocaleString('es-CO')} und.</span></td>
             </tr>
           `).join('')}
         </tbody>

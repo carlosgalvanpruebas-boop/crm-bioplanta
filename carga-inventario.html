@@ -373,6 +373,88 @@ function filasCombinadas() {
   return SEDES.flatMap(s => archivosPorSede[s]?.filas || []);
 }
 
+// ---- Alerta de existencias en negativo (26-dic-2026) ----
+// Con archivos elegidos avisa ANTES de cargar; sin archivos muestra lo que
+// hay hoy en el CRM. Solo avisa: nunca impide ni cambia la carga.
+let negativosCRM = [];        // negativos guardados y el mismo artículo en la otra sede
+let errorNegativos = false;
+const claveInv = f => f.codigo_sap + '||' + f.sede;
+const otraSede = s => SEDES.find(x => x !== s);
+const escHtml = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtCant = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
+
+async function cargarNegativosCRM(codigosExtra = []) {
+  errorNegativos = false;
+  const campos = 'codigo_sap, producto, sede, cantidad';
+  const { data: neg, error } = await sb.from('inventario').select(campos).lt('cantidad', 0).in('sede', SEDES);
+  if (error) { errorNegativos = true; negativosCRM = []; return; }
+  const codigos = [...new Set([...(neg || []).map(f => f.codigo_sap), ...codigosExtra])];
+  const mapa = new Map((neg || []).map(f => [claveInv(f), f]));
+  for (let i = 0; i < codigos.length; i += 100) {
+    const { data, error: e2 } = await sb.from('inventario').select(campos).in('codigo_sap', codigos.slice(i, i + 100)).in('sede', SEDES);
+    if (e2) { errorNegativos = true; break; }
+    (data || []).forEach(f => mapa.set(claveInv(f), f));
+  }
+  negativosCRM = [...mapa.values()];
+}
+
+function listaNegativos(filasArchivo) {
+  const guardado = new Map(negativosCRM.map(f => [claveInv(f), Number(f.cantidad) || 0]));
+  const delArchivo = new Map(filasArchivo.map(f => [claveInv(f), Number(f.cantidad) || 0]));
+  const sedesArchivo = new Set(filasArchivo.map(f => f.sede));
+  // La sede que no viene en el archivo queda como está en el CRM.
+  const base = [...filasArchivo, ...negativosCRM.filter(f => !sedesArchivo.has(f.sede))];
+  return base.filter(f => Number(f.cantidad) < 0).map(f => {
+    const otra = otraSede(f.sede);
+    const k = f.codigo_sap + '||' + otra;
+    const enOtra = sedesArchivo.has(otra) ? delArchivo.get(k) : guardado.get(k);
+    return {
+      codigo_sap: f.codigo_sap, producto: f.producto, sede: f.sede, cantidad: Number(f.cantidad), otra, enOtra,
+      esNuevo: sedesArchivo.has(f.sede) && !errorNegativos && !((guardado.get(claveInv(f)) ?? 0) < 0),
+    };
+  }).sort((a, b) => a.cantidad - b.cantidad || a.codigo_sap.localeCompare(b.codigo_sap));
+}
+
+function quePasaNegativo(n) {
+  const falta = Math.abs(n.cantidad);
+  if (n.enOtra === undefined) return 'Buscar en SAP la entrada que falta';
+  if (n.enOtra >= falta) return `${n.otra} alcanza a cubrirlo: contar y revisar si falta un traslado de ${fmtCant(falta)}`;
+  if (n.enOtra > 0) return `${n.otra} no alcanza a cubrirlo: contar en las dos sedes`;
+  return 'Tampoco hay en la otra sede: buscar la entrada que falta';
+}
+
+function tarjetaNegativos(filasArchivo) {
+  const lista = listaNegativos(filasArchivo);
+  const conArchivo = filasArchivo.length > 0;
+  if (!lista.length) {
+    if (errorNegativos) return `<div class="card" id="alerta-negativos"><h3>Existencias en negativo</h3><div style="font-size:12px;color:#777">No se pudo revisar el inventario guardado. Recarga la página para intentarlo de nuevo.</div></div>`;
+    return `<div class="card" id="alerta-negativos"><h3>Existencias en negativo</h3><div class="msg ok">✅ No hay artículos en negativo.</div></div>`;
+  }
+  const nuevos = lista.filter(n => n.esNuevo).length;
+  return `
+    <div class="card" id="alerta-negativos" style="border-left:4px solid var(--vino)">
+      <h3>⚠️ ${lista.length} ${lista.length === 1 ? 'artículo' : 'artículos'} en negativo${nuevos ? ` (${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'})` : ''}</h3>
+      <div style="font-size:12px;color:#777">
+        ${conArchivo ? 'Así quedaría el inventario con lo que vas a cargar. Puedes confirmar la carga: esto es solo un aviso.' : 'Según el último inventario cargado.'}
+        Se corrigen en SAP, después de contar en las dos sedes.
+      </div>
+      <div style="overflow-x:auto;max-height:420px;overflow-y:auto">
+      <table style="min-width:640px">
+        <thead><tr><th>Artículo</th><th>Sede</th><th>Existencia</th><th>En la otra sede</th><th>Qué revisar</th></tr></thead>
+        <tbody>
+          ${lista.map(n => `<tr>
+            <td><b>${escHtml(n.codigo_sap)}</b>${n.esNuevo ? ' <span class="tag-excl">Nuevo</span>' : ''}<br>${escHtml(n.producto)}</td>
+            <td>${n.sede}</td>
+            <td style="color:var(--vino);font-weight:700">${fmtCant(n.cantidad)}</td>
+            <td>${n.enOtra === undefined ? '—' : fmtCant(n.enOtra)}</td>
+            <td>${quePasaNegativo(n)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      </div>
+    </div>`;
+}
+
 function resumenPorPrefijo(lista) {
   const m = {};
   lista.forEach(f => {
@@ -422,6 +504,7 @@ function render() {
       ${descartadosGrupo ? `<div style="font-size:11.5px;color:#999;margin-top:6px">ℹ️ ${descartadosGrupo} filas se descartaron por pertenecer a un grupo que no es de los 16 confirmados como inventario real de la agrotienda.</div>` : ''}
       ${mensajeResultado}
     </div>
+    ${tarjetaNegativos(filasIncluidas)}
     ${combinadas.length ? `
     <div class="card">
       <h3>2. Grupos detectados en los archivos (${combinadas.length} filas)</h3>
@@ -512,6 +595,7 @@ async function manejarArchivoSlot(sede, file) {
     // base — si trae un grupo nuevo que no está en esa lista, aparece sin
     // marcar (incluido) hasta que alguien lo excluya.
     checkboxExcluir = new Set(excluidos.keys());
+    await cargarNegativosCRM(filasCombinadas().filter(f => Number(f.cantidad) < 0).map(f => f.codigo_sap));
     render();
   } catch (e) {
     alert('No se pudo leer el archivo: ' + e.message);
@@ -599,6 +683,7 @@ function bind() {
           <div class="msg ok">✅ Inventario de ${(data.sedes || []).join(' y ')} actualizado correctamente (${data.total} artículo × sede procesados)${omitidos ? `, ${omitidos} filas omitidas (grupo excluido o duplicado ya sumado)` : ''}.</div>
         `;
         archivosPorSede = { 'Chigorodó': null, 'Belén de Bajirá': null };
+        await cargarNegativosCRM();
       }
     } catch (e) {
       mensajeResultado = `<div class="msg err">❌ Error de red: ${e.message}</div>`;
@@ -654,7 +739,7 @@ async function cargarHistorial() {
   const nivel2 = (permisos || []).find(p => p.modulo === 2)?.nivel || 'inactivo';
   puedeAdministrarExcluidos = esSuperAdmin || nivel2 === 'completo';
 
-  await cargarExcluidos();
+  await Promise.all([cargarExcluidos(), cargarNegativosCRM()]);
   render();
 })();
 </script>

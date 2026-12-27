@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agrotienda Bioplanta · Revisión diaria</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--beige:#e6ceab;--vino:#984745}
+body{color:var(--texto);min-height:100vh}
+.header{background:linear-gradient(135deg,var(--v1),var(--v2));color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.hdr-l{display:flex;align-items:center;gap:10px}
+.logo-ico{font-size:26px}
+.brand{font-size:15px;font-weight:800}
+.btn-h{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:7px 16px;border-radius:20px;font-size:12px;text-decoration:none}
+.wrap{max-width:1000px;margin:0 auto;padding:18px 18px 60px}
+.loading{text-align:center;padding:80px 20px;color:#666}
+.card{background:#fff;padding:18px 20px;margin-bottom:16px}
+.aviso{background:var(--beige-lt);color:var(--v1);border-radius:10px;padding:12px 16px;font-size:13px;margin-bottom:14px;line-height:1.5}
+.aviso.viejo{background:#fde3e2;color:var(--vino)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{background:#fff;border:1.5px solid var(--v4);color:var(--v1);padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.tab.act{background:var(--v2);border-color:var(--v2);color:#fff}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.filtros input,.filtros select,.nota,.rep input,.rep select,.rep textarea{border:1.5px solid #d6e2d9;padding:9px 12px;font-size:13px;background:#fff;color:var(--texto)}
+.filtros input{flex:1 1 200px;min-width:0}
+.g-tit{font-size:15px;color:var(--v1)}
+.g-ayuda{font-size:13px;color:#555;margin:4px 0 6px}
+.caso{border-top:1px solid #ece7dc;padding:14px 0}
+.caso:last-child{padding-bottom:0}
+.c-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.c-prod{font-size:14px;font-weight:700}
+.c-meta{font-size:12px;color:#666}
+.c-det{font-size:13.5px;margin-top:3px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:8px;background:var(--vbg);color:var(--v1);margin-right:6px}
+.tag.mal{background:#fde3e2;color:var(--vino)}
+.tag.rev{background:var(--beige);color:#5a4115}
+.c-nota{font-size:12.5px;color:#555;margin-top:5px}
+.acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.nota{flex:1 1 220px;min-width:0}
+.btn{background:var(--v2);color:#fff;border:1.5px solid var(--v2);padding:9px 14px;font-size:12.5px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--v1);border-color:var(--v4)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.msg.ok{background:#e6f4ea;color:#256d3b}
+.msg.err{background:#fde3e2;color:var(--vino)}
+.rep{display:grid;gap:10px;margin-top:12px}
+.rep textarea{min-height:76px;resize:vertical}
+.rep-f{display:flex;gap:10px;flex-wrap:wrap}
+.rep-f>*{flex:1 1 160px;min-width:0}
+summary{cursor:pointer;font-weight:700;color:var(--v1);font-size:14px}
+
+/* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
+html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
+button,input,select,textarea{font-family:inherit}
+h1,h2,h3{font-weight:800;letter-spacing:-.015em;line-height:1.2;color:var(--v1)}
+body,p,td,th,li,label{line-height:1.5}
+.brand,.sec-t{font-weight:700;letter-spacing:-.005em}
+.brand-sub,.slogan{color:var(--v2);font-weight:500}
+.card,.ind,.grp,.box,.form-box,.rowcard,.col,.card-t,.search-box,.pend-header,.pend-card,.intro,.tabla-wrap,.stat-box,.bloqueo{border-radius:14px;border:1px solid #e6e1d6;box-shadow:0 2px 10px rgba(37,40,31,.06)}
+button,.btn,.btn-out,.btn-ms,.btn-save,.btn-h-act,.btn-exportar,input,select,textarea{border-radius:10px}
+.btn,.btn-save,.btn-h-act,.btn-exportar{font-weight:600;letter-spacing:.01em;transition:transform .12s,box-shadow .12s,background .12s,filter .12s}
+.btn:hover,.btn-save:hover,.btn-h-act:hover,.btn-exportar:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(37,40,31,.16);filter:brightness(1.05)}
+.btn-out{font-weight:600;border-width:1.5px}
+a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--v2);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.001ms!important;animation-duration:.001ms!important}}
+.brand-logo{height:42px;width:auto;display:block}
+.brand-logo-lg{height:60px;width:auto;display:block}
+
+@media (max-width:640px){
+  .wrap{padding:14px 12px 48px}
+  .header{padding:13px 14px}
+  .brand{font-size:14px}
+  .card,.ind{padding:16px 14px;overflow-x:auto}
+  table{font-size:11.5px}
+  th,td{padding:7px 7px}
+}
+@media (max-width:640px){.acc .btn{flex:1 1 auto}.nota{flex-basis:100%}}
+.brand-sub{color:rgba(255,255,255,.9);font-size:11.5px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="hdr-l">
+    <div class="logo-ico">🩺</div>
+    <div>
+      <div class="brand">Revisión diaria</div>
+      <div class="brand-sub">Errores en los datos para corregir en SAP</div>
+    </div>
+  </div>
+  <a class="btn-h" href="hub.html">← Volver</a>
+</div>
+
+<div class="wrap" id="wrap"><div class="loading">Cargando...</div></div>
+
+<script>
+const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Los casos los detecta la base de datos después de cada carga (Fase 52,
+// tabla casos_revision). Esta pantalla solo los muestra y deja marcarlos.
+const TIPOS = {
+  manual: ['Reportados por el equipo', 'Fallas que alguien escribió a mano. Se cierran al marcarlas como solucionadas.'],
+  negativo: ['Existencias en negativo', 'Cuenta el producto en las dos sedes y busca en SAP el traslado o la entrada que falta.'],
+  sin_costo: ['Productos sin costo', 'Revisa en SAP la entrada de mercancía: el costo está en $0 o casi. Sin costo, el producto no sale en la lista de precios.'],
+  costo_sedes: ['Costo muy distinto entre sedes', 'Revisa la última entrada en cada sede: puede haber una unidad mal puesta (caja por unidad) o un costo mal digitado.'],
+  costo_muy_bajo: ['Costo demasiado bajo', 'Se vende a más de tres veces el costo. Revisa si el costo o la unidad de la entrada están mal.'],
+  bajo_costo: ['Vendidos por debajo del costo', 'Compara la factura con el costo en SAP: uno de los dos puede estar mal.'],
+  venta_sin_inventario: ['Vendidos sin estar en el inventario', 'Revisa si el producto se facturó en la sede equivocada o falta en el archivo de inventario.'],
+};
+const VISTAS = {
+  abiertos: ['Por revisar', c => c.estado === 'pendiente' || c.estado === 'en_revision', 'No hay casos por revisar.'],
+  esperando: ['Corregidos, esperando carga', c => c.estado === 'corregido', 'No hay casos esperando la próxima carga.'],
+  no_error: ['No son error', c => c.estado === 'no_es_error', 'No hay casos marcados así.'],
+  resueltos: ['Resueltos', c => c.estado === 'resuelto', 'Todavía no hay casos resueltos en los últimos 30 días.'],
+};
+
+let casos = [], vista = 'abiertos', filtroTipo = '', filtroSede = '', busqueda = '', mensaje = '';
+let esEncargado = false, ultimaInv = null, ultimaVenta = null;
+
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtMoneda = n => '$' + Math.round(n || 0).toLocaleString('es-CO');
+const sinTildes = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const fmtFecha = iso => iso ? new Date(iso).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
+const medianoche = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const dias = iso => Math.round((medianoche(new Date()) - medianoche(new Date(iso))) / 864e5);
+const antiguedad = iso => { const d = dias(iso); return d <= 0 ? 'Desde hoy' : d === 1 ? 'Desde ayer' : `Hace ${d} días`; };
+
+function filtrados() {
+  const b = sinTildes(busqueda.trim());
+  return casos.filter(VISTAS[vista][1])
+    .filter(c => !filtroTipo || c.tipo === filtroTipo)
+    .filter(c => !filtroSede || c.sede === filtroSede || c.sede === 'Ambas' || !c.sede)
+    .filter(c => !b || sinTildes([c.codigo_sap, c.producto, c.detalle].join(' ')).includes(b))
+    .sort((x, y) => (y.sigue_igual - x.sigue_igual) || (y.impacto - x.impacto));
+}
+
+function htmlCaso(c) {
+  const abierto = c.estado !== 'resuelto';
+  const manual = c.tipo === 'manual';
+  let botones = '';
+  if (esEncargado && abierto) {
+    if (c.estado === 'pendiente' || c.estado === 'en_revision') {
+      botones = `<input class="nota" data-nota="${c.id}" maxlength="500" aria-label="Nota" placeholder="Nota: qué encontraste" value="${esc(c.nota)}">
+        <button class="btn" data-id="${c.id}" data-estado="corregido">${manual ? 'Ya está solucionado' : 'Ya lo corregí en SAP'}</button>
+        ${c.estado === 'pendiente' ? `<button class="btn sec" data-id="${c.id}" data-estado="en_revision">Lo estoy revisando</button>` : ''}
+        ${c.tipo === 'negativo' ? '' : `<button class="btn sec" data-id="${c.id}" data-estado="no_es_error">No es un error</button>`}`;
+    } else {
+      botones = `<button class="btn sec" data-id="${c.id}" data-estado="pendiente">Volver a «Por revisar»</button>`;
+    }
+  }
+  const verNota = c.nota && !(esEncargado && (c.estado === 'pendiente' || c.estado === 'en_revision'));
+  return `<div class="caso" id="caso-${c.id}">
+    <div class="c-top">
+      <div class="c-prod">${esc(c.producto || c.codigo_sap || 'Falla reportada')}</div>
+      <div class="c-meta">${c.estado === 'resuelto' ? 'Resuelto el ' + fmtFecha(c.resuelto_en) : antiguedad(c.primera_vez)}</div>
+    </div>
+    <div class="c-meta">${[c.codigo_sap, c.sede === 'Ambas' ? 'Las dos sedes' : c.sede, c.creado_por && 'Reportó ' + c.creado_por].filter(Boolean).map(esc).join(' · ')}</div>
+    <div class="c-det">${esc(c.detalle)}${Number(c.impacto) > 0 ? ` <span class="c-meta">Valor en juego: ${fmtMoneda(c.impacto)}</span>` : ''}</div>
+    ${c.sigue_igual || c.estado === 'en_revision' ? `<div style="margin-top:6px">${c.sigue_igual ? '<span class="tag mal">Se marcó corregido, pero la última carga lo trajo igual</span>' : ''}${c.estado === 'en_revision' ? '<span class="tag rev">En revisión</span>' : ''}</div>` : ''}
+    ${verNota ? `<div class="c-nota">Nota: ${esc(c.nota)}</div>` : ''}
+    ${c.marcado_por ? `<div class="c-meta">Última marca: ${esc(c.marcado_por)}, ${fmtFecha(c.marcado_en)}</div>` : ''}
+    ${botones ? `<div class="acc">${botones}</div>` : ''}
+  </div>`;
+}
+
+function htmlLista() {
+  const lista = filtrados();
+  if (!lista.length) {
+    const hay = casos.some(VISTAS[vista][1]);
+    return `<div class="card"><div style="font-size:14px">${hay ? 'Ningún caso coincide con el filtro.' : (vista === 'abiertos' ? '✅ ' : '') + VISTAS[vista][2]}</div></div>`;
+  }
+  return Object.keys(TIPOS).filter(t => lista.some(c => c.tipo === t)).map(t => {
+    const g = lista.filter(c => c.tipo === t);
+    return `<div class="card"><h3 class="g-tit">${TIPOS[t][0]} (${g.length})</h3>
+      ${vista === 'abiertos' ? `<div class="g-ayuda">${TIPOS[t][1]}</div>` : ''}${g.map(htmlCaso).join('')}</div>`;
+  }).join('');
+}
+
+function render() {
+  const viejo = !ultimaInv || dias(ultimaInv) >= 2;
+  const tiposVista = Object.keys(TIPOS).filter(t => casos.some(c => c.tipo === t && VISTAS[vista][1](c)));
+  if (filtroTipo && !tiposVista.includes(filtroTipo)) filtroTipo = '';
+  document.getElementById('wrap').innerHTML = `
+    <div class="aviso ${viejo ? 'viejo' : ''}">
+      Último inventario cargado: <b>${fmtFecha(ultimaInv).replace(/\.$/, '')}</b>. Ventas hasta el <b>${ultimaVenta ? ultimaVenta.split('-').reverse().join('/') : '—'}</b>.
+      ${viejo ? 'Carga el inventario de hoy antes de revisar: estos casos pueden estar desactualizados.' : 'Lo que corrijas en SAP desaparece de esta lista con la próxima carga.'}
+    </div>
+    <div id="mensaje">${mensaje}</div>
+    <div class="tabs">${Object.entries(VISTAS).map(([k, v]) => `<button class="tab ${k === vista ? 'act' : ''}" data-vista="${k}" aria-pressed="${k === vista}">${v[0]} (${casos.filter(v[1]).length})</button>`).join('')}</div>
+    <div class="filtros">
+      <input id="f-buscar" type="search" aria-label="Buscar" placeholder="Buscar producto o código" value="${esc(busqueda)}">
+      <select id="f-tipo" aria-label="Tipo de error"><option value="">Todos los tipos</option>${tiposVista.map(t => `<option value="${t}" ${t === filtroTipo ? 'selected' : ''}>${TIPOS[t][0]}</option>`).join('')}</select>
+      <select id="f-sede" aria-label="Sede"><option value="">Las dos sedes</option>${['Chigorodó', 'Belén de Bajirá'].map(s => `<option ${s === filtroSede ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    </div>
+    <div id="lista">${htmlLista()}</div>
+    <div class="card"><details><summary>Reportar otra falla</summary>
+      <div class="rep">
+        <textarea id="r-det" maxlength="1000" aria-label="Qué está fallando" placeholder="Qué está fallando y dónde lo viste"></textarea>
+        <div class="rep-f">
+          <input id="r-cod" maxlength="60" aria-label="Código del producto" placeholder="Código del producto (opcional)">
+          <select id="r-sede" aria-label="Sede"><option value="">Sin sede</option><option>Chigorodó</option><option>Belén de Bajirá</option></select>
+        </div>
+        <div><button class="btn" id="r-enviar">Reportar</button></div>
+      </div></details></div>`;
+
+  document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { vista = b.dataset.vista; mensaje = ''; render(); });
+  document.getElementById('f-buscar').oninput = e => { busqueda = e.target.value; pintarLista(); };
+  document.getElementById('f-tipo').onchange = e => { filtroTipo = e.target.value; pintarLista(); };
+  document.getElementById('f-sede').onchange = e => { filtroSede = e.target.value; pintarLista(); };
+  document.getElementById('r-enviar').onclick = reportar;
+  enlazarCasos();
+}
+function pintarLista() { document.getElementById('lista').innerHTML = htmlLista(); enlazarCasos(); }
+function enlazarCasos() {
+  document.querySelectorAll('[data-estado]').forEach(b => b.onclick = () => marcar(b));
+  // La nota escrita se conserva aunque se filtre o se marque otro caso.
+  document.querySelectorAll('[data-nota]').forEach(i => i.oninput = () => { casos.find(c => c.id === i.dataset.nota).nota = i.value; });
+}
+function avisar(tipo, texto) {
+  mensaje = `<div class="msg ${tipo}" role="status">${esc(texto)}</div>`;
+  const el = document.getElementById('mensaje');
+  if (el) { el.innerHTML = mensaje; if (tipo === 'err') el.scrollIntoView({ block: 'center' }); }
+}
+
+async function marcar(btn) {
+  const c = casos.find(x => x.id === btn.dataset.id);
+  const estado = btn.dataset.estado;
+  if (estado === 'no_es_error' && !String(c.nota || '').trim()) {
+    const inp = document.querySelector(`[data-nota="${c.id}"]`);
+    inp.placeholder = 'Escribe aquí por qué no es un error';
+    inp.style.borderColor = 'var(--vino)';
+    inp.focus();
+    return;
+  }
+  btn.disabled = true;
+  const { error } = await sb.rpc('marcar_caso', { p_id: c.id, p_estado: estado, p_nota: c.nota || null });
+  if (error) { btn.disabled = false; avisar('err', 'No se pudo guardar: ' + error.message); return; }
+  const y = window.scrollY;
+  const notas = new Map(casos.map(x => [x.id, x.nota]));
+  if (!await cargar()) return;
+  casos.forEach(x => { if (x.id !== c.id && notas.has(x.id)) x.nota = notas.get(x.id); });
+  const nombre = c.producto || 'El caso';
+  avisar('ok', c.tipo === 'manual' && estado !== 'en_revision' && estado !== 'pendiente' ? `${nombre}: solucionado.`
+    : { corregido: `${nombre}: se comprobará con la próxima carga.`, en_revision: `${nombre}: en revisión.`, no_es_error: `${nombre}: no volverá a aparecer en «Por revisar».`, pendiente: `${nombre}: volvió a «Por revisar».` }[estado]);
+  render();
+  window.scrollTo(0, y);
+}
+
+async function reportar() {
+  const det = document.getElementById('r-det');
+  if (!det.value.trim()) { det.focus(); return; }
+  const btn = document.getElementById('r-enviar');
+  btn.disabled = true;
+  const { error } = await sb.rpc('reportar_caso', { p_detalle: det.value, p_sede: document.getElementById('r-sede').value || null, p_codigo: document.getElementById('r-cod').value || null });
+  if (error) { btn.disabled = false; avisar('err', 'No se pudo reportar: ' + error.message); return; }
+  if (!await cargar()) return;
+  vista = 'abiertos';
+  avisar('ok', 'Falla reportada.');
+  render();
+  window.scrollTo(0, 0);
+}
+
+async function cargar() {
+  const hace30 = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [abiertos, resueltos, inv, ven] = await Promise.all([
+    sb.from('casos_revision').select('*').neq('estado', 'resuelto').limit(1000),
+    sb.from('casos_revision').select('*').eq('estado', 'resuelto').gte('resuelto_en', hace30).order('resuelto_en', { ascending: false }).limit(300),
+    sb.from('inventario').select('actualizado_en').order('actualizado_en', { ascending: false }).limit(1),
+    sb.from('ventas').select('fecha').order('fecha', { ascending: false }).limit(1),
+  ]);
+  const error = abiertos.error || resueltos.error;
+  if (error) {
+    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudieron cargar los casos: ${esc(error.message)}</div>`;
+    return false;
+  }
+  casos = [...abiertos.data, ...resueltos.data];
+  ultimaInv = inv.data?.[0]?.actualizado_en || null;
+  ultimaVenta = ven.data?.[0]?.fecha || null;
+  return true;
+}
+
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { window.location.href = 'login.html'; return; }
+  const [{ data: perfil }, { data: permisos }] = await Promise.all([
+    sb.from('perfiles').select('*').eq('id', session.user.id).single(),
+    sb.from('permisos_modulo').select('*').eq('perfil_id', session.user.id),
+  ]);
+  const cargo = (perfil?.cargo || '').toLowerCase();
+  esEncargado = !!perfil && (perfil.es_super_admin || cargo.includes('almacén') || cargo.includes('almacen'));
+  const nivel2 = (permisos || []).find(p => p.modulo === 2)?.nivel || 'inactivo';
+  if (!perfil || !(esEncargado || nivel2 !== 'inactivo')) {
+    document.getElementById('wrap').innerHTML = '<div class="loading">No tienes permiso para ver esta pantalla.</div>';
+    return;
+  }
+  if (await cargar()) render();
+})();
+</script>
+
+</body>
+</html>

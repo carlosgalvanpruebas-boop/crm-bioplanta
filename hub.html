@@ -198,7 +198,7 @@ function renderPublico(icono, nombre, href, desc) {
   `;
 }
 
-function renderComercial(icono, nombre, href, desc) {
+function renderComercial(icono, nombre, href, desc, badge = 'neg') {
   return `
     <a class="grp" style="text-decoration:none;color:inherit;display:block" href="${href}">
       <div class="grp-top">
@@ -206,7 +206,7 @@ function renderComercial(icono, nombre, href, desc) {
         <div class="grp-tag tag-completo">Activo</div>
       </div>
       <div class="grp-nom">${nombre}</div>
-      <div class="sub-list"><div class="sub-item"><span>${desc}</span><span class="badge-count" data-badge="neg" style="display:none"></span></div></div>
+      <div class="sub-list"><div class="sub-item"><span>${desc}</span><span class="badge-count" data-badge="${badge}" style="display:none"></span></div></div>
     </a>
   `;
 }
@@ -275,6 +275,12 @@ async function cargarBadges(userId, perfil, nivel2) {
     pintarBadge('neg', count);
   } catch (e) {}
 
+  // Revisión diaria (Fase 52): casos sin corregir.
+  try {
+    const { count } = await sb.from('casos_revision').select('id', { count: 'exact', head: true }).in('estado', ['pendiente', 'en_revision']);
+    pintarBadge('rev', count);
+  } catch (e) {}
+
   // 1.7 Solicitudes de pedido: pendientes según el rol de quien mira
   try {
     let total = 0;
@@ -333,7 +339,15 @@ async function salir() {
   const nivel2 = permiso2?.nivel || 'inactivo';
   const nivel3 = permiso3?.nivel || 'inactivo';
 
-  let html = '<div class="sec-t">Tus módulos</div><div class="grid">';
+  let html = '';
+  // Fase 52: casos por corregir en SAP (Diego los revisa cada mañana).
+  const esAlmacenHub = cargoLower.includes('almacén') || cargoLower.includes('almacen');
+  if (perfil.es_super_admin || esAlmacenHub || nivel2 !== 'inactivo') {
+    html += '<div class="sec-t">Para empezar el día</div><div class="grid">';
+    html += renderComercial('🩺', 'Revisión diaria', 'revision-diaria.html', 'Errores y negativos por corregir', 'rev');
+    html += '</div>';
+  }
+  html += '<div class="sec-t">Tus módulos</div><div class="grid">';
   html += renderGrupo(1, nivel1, perfil.es_super_admin, permiso1?.submodulos_parciales);
   html += renderGrupo(2, nivel2, perfil.es_super_admin, permiso2?.submodulos_parciales);
   html += renderGrupo(3, nivel3, perfil.es_super_admin, permiso3?.submodulos_parciales);

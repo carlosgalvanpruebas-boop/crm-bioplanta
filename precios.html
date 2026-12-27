@@ -124,7 +124,7 @@ function render() {
 
   document.getElementById('wrap').innerHTML = `
     <div class="aviso">
-      ℹ️ Elige tu sede para ver el precio y la disponibilidad real de esa tienda. Precio único de venta, igual para todos los clientes de una misma sede.
+      ℹ️ Elige tu sede para ver lo que hay disponible en esa tienda. Son precios para consumidor final, con IVA incluido, y pueden cambiar sin previo aviso.
     </div>
     <div class="sedes">
       ${SEDES.map(s => `<button class="sede-btn ${s === sedeActiva ? 'activa' : ''}" data-sede="${s}">📍 ${s}</button>`).join('')}
@@ -153,8 +153,8 @@ function render() {
             <tr>
               <td class="nom">${p.producto}</td>
               <td class="cat">${p.categoria}</td>
-              <td class="precio">${fmtMoneda(p.precio)}</td>
-              <td class="stock">${p.stock > 0 ? `<span class="stock-si">✅ Disponible (${p.stock} und.)</span>` : '<span class="stock-no">❌ Sin stock</span>'}</td>
+              <td class="precio">${p.precio ? fmtMoneda(p.precio) : '<span style="font-weight:600;font-size:12px;color:#6b6b60">Consúltalo en la tienda</span>'}</td>
+              <td class="stock"><span class="stock-si">✅ Disponible (${Number(p.stock).toLocaleString('es-CO')} und.)</span></td>
             </tr>
           `).join('')}
         </tbody>
@@ -191,7 +191,7 @@ function render() {
   let desde = 0;
   let error = null;
   while (true) {
-    const { data, error: err } = await sb.from('listado_precios_publico').select('*').range(desde, desde + PAGINA - 1);
+    const { data, error: err } = await sb.from('listado_precios_publico').select('*').order('sede').order('codigo_sap').range(desde, desde + PAGINA - 1);
     if (err) { error = err; break; }
     filas = filas.concat(data || []);
     if (!data || data.length < PAGINA) break;
@@ -201,7 +201,9 @@ function render() {
     document.getElementById('wrap').innerHTML = `<div class="loading">No se pudo cargar el listado de precios. Intenta de nuevo más tarde.</div>`;
     return;
   }
-  productos = filas;
+  // Solo lo que hay en existencia (Fase 50). La vista ya lo filtra; esto es
+  // un segundo seguro.
+  productos = filas.filter(p => Number(p.stock) > 0 && SEDES.includes(p.sede));
   render();
 })();
 </script>

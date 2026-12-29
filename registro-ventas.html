@@ -110,6 +110,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const SEDES = ['Chigorodó', 'Belén de Bajirá'];
 const RANGOS = [
@@ -141,7 +144,9 @@ function fmtMoneda(n) {
   return '$' + Math.round(n || 0).toLocaleString('es-CO');
 }
 function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
+  // Hora local: con toISOString(), después de las 7 p. m. ya era "mañana".
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function sumarDias(iso, dias) {
   const d = new Date(iso + 'T00:00:00');
@@ -152,11 +157,68 @@ function inicioSemanaISO() {
   const d = new Date();
   const dia = (d.getDay() + 6) % 7; // lunes=0
   d.setDate(d.getDate() - dia);
-  return d.toISOString().slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function inicioMesISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
+const COLUMNAS_VENTAS = 'fecha,factura,codigo_sap,producto,cantidad,valor,cliente,cliente_nit,vendedor,sede,forma_pago';
+// Descarga por fechas (27-dic-2026): antes se bajaba todo el historial cada
+// vez que se abría la pantalla (unos 8 MB). Ahora solo se piden los días que
+// hacen falta, y lo ya descargado no se vuelve a pedir mientras siga abierta.
+const PAGINA = 1000; // tope de filas por consulta de Supabase
+let tramosCargados = [];
+async function traerVentas(columnas, desde, hasta) {
+  let filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const { data, error } = await sb.from('ventas').select(columnas)
+      .gte('fecha', desde).lte('fecha', hasta)
+      .order('fecha', { ascending: false }).order('id').range(i, i + PAGINA - 1);
+    if (error) throw error;
+    filas = filas.concat(data || []);
+    if (!data || data.length < PAGINA) return filas;
+  }
+}
+async function asegurarVentas(desde, hasta) {
+  if (desde > hasta || desde < '2000-01-01') return; // año a medio escribir
+  // Huecos de [desde, hasta] que todavía no se han descargado.
+  let faltan = [[desde, hasta]];
+  tramosCargados.forEach(([a, b]) => {
+    faltan = faltan.flatMap(([d, h]) => (h < a || d > b) ? [[d, h]] : [
+      ...(d < a ? [[d, sumarDias(a, -1)]] : []),
+      ...(h > b ? [[sumarDias(b, 1), h]] : []),
+    ]);
+  });
+  for (const [d, h] of faltan) {
+    const filas = await traerVentas(COLUMNAS_VENTAS, d, h);
+    if (tramosCargados.some(([a, b]) => a <= d && b >= h)) continue; // llegó por otra petición
+    ventas = ventas.concat(filas);
+    tramosCargados.push([d, h]);
+  }
+}
+// Una petición a la vez, y solo se pinta lo último que eligió la persona.
+let turno = 0, cola = Promise.resolve();
+function actualizar() {
+  const mio = ++turno;
+  document.getElementById('wrap').style.opacity = '.45';
+  cola = cola.then(async () => {
+    if (mio !== turno) return;
+    try {
+      await asegurarLoNecesario();
+      if (mio === turno) render();
+    } catch (e) {
+      if (mio === turno) document.getElementById('wrap').innerHTML = `<div class="loading">No se pudieron cargar las ventas: ${esc(e.message)}<br><br><button class="filtro-chip" onclick="actualizar()">Intentar de nuevo</button></div>`;
+    } finally {
+      if (mio === turno) document.getElementById('wrap').style.opacity = '';
+    }
+  });
+  return cola;
+}
+
+async function asegurarLoNecesario() {
+  await asegurarVentas(...rangoFechas());
 }
 
 function rangoFechas() {
@@ -172,7 +234,7 @@ function rangoFechas() {
     const hasta = `${anio}-${String(mes).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
     return [desde, hasta];
   }
-  if (filtroRango === 'todo') return ['0000-01-01', '9999-12-31'];
+  if (filtroRango === 'todo') return ['2000-01-01', '2100-12-31'];
   return [customDesde || hoy, customHasta || hoy];
 }
 
@@ -242,7 +304,7 @@ function render() {
 
     <div class="filtro-grupo">
       <span class="filtro-label">Rango de fecha</span>
-      ${RANGOS.map(r => `<button class="filtro-chip ${r.id === filtroRango ? 'act' : ''}" data-rango="${r.id}">${r.nombre}</button>`).join('')}
+      ${RANGOS.map(r => `<button class="filtro-chip ${r.id === filtroRango ? 'act' : ''}" data-rango="${r.id}">${esc(r.nombre)}</button>`).join('')}
     </div>
     ${filtroRango === 'custom' ? `
     <div class="rango-custom">
@@ -259,11 +321,11 @@ function render() {
     </div>
     <div class="filtro-grupo">
       <span class="filtro-label">Forma de pago</span>
-      ${FORMAS_PAGO.map(f => `<button class="filtro-chip ${f.id === filtroFormaPago ? 'act' : ''}" data-forma="${f.id}">${f.nombre}</button>`).join('')}
+      ${FORMAS_PAGO.map(f => `<button class="filtro-chip ${f.id === filtroFormaPago ? 'act' : ''}" data-forma="${f.id}">${esc(f.nombre)}</button>`).join('')}
     </div>
 
     <div class="busca-row">
-      <input type="text" id="f-busca" placeholder="Buscar por cliente o vendedor..." value="${busqueda.replace(/"/g, '&quot;')}">
+      <input type="text" id="f-busca" placeholder="Buscar por cliente o vendedor..." value="${esc(busqueda)}">
       <button class="btn-exportar" id="btn-exportar" ${filtradas.length ? '' : 'disabled'}>⬇️ Exportar CSV (${filtradas.length})</button>
     </div>
 
@@ -289,11 +351,11 @@ function render() {
           ${ordenadas.slice(0, FILAS_EN_PANTALLA).map(v => `
             <tr>
               <td>${v.fecha || '—'}</td>
-              <td>${v.factura || '—'}</td>
+              <td>${esc(v.factura || '—')}</td>
               <td>${v.sede || '<span style="color:#bbb">sin sede</span>'}</td>
-              <td>${v.cliente || '—'}</td>
-              <td>${v.vendedor || '—'}</td>
-              <td class="prod">${v.producto || '—'}</td>
+              <td>${esc(v.cliente || '—')}</td>
+              <td>${esc(v.vendedor || '—')}</td>
+              <td class="prod">${esc(v.producto || '—')}</td>
               <td class="num">${v.cantidad ?? '—'}</td>
               <td class="num">${fmtMoneda(v.valor)}</td>
               <td>${pillFormaPago(v.forma_pago)}</td>
@@ -308,7 +370,7 @@ function render() {
   `;
 
   document.querySelectorAll('[data-rango]').forEach(btn => {
-    btn.addEventListener('click', () => { filtroRango = btn.dataset.rango; render(); });
+    btn.addEventListener('click', () => { filtroRango = btn.dataset.rango; actualizar(); });
   });
   document.querySelectorAll('[data-sede]').forEach(btn => {
     btn.addEventListener('click', () => { filtroSede = btn.dataset.sede; render(); });
@@ -316,9 +378,9 @@ function render() {
   document.querySelectorAll('[data-forma]').forEach(btn => {
     btn.addEventListener('click', () => { filtroFormaPago = btn.dataset.forma; render(); });
   });
-  document.getElementById('f-desde')?.addEventListener('change', (e) => { customDesde = e.target.value; render(); });
-  document.getElementById('f-hasta')?.addEventListener('change', (e) => { customHasta = e.target.value; render(); });
-  document.getElementById('f-mes')?.addEventListener('change', (e) => { mesElegido = e.target.value; render(); });
+  document.getElementById('f-desde')?.addEventListener('change', (e) => { customDesde = e.target.value; actualizar(); });
+  document.getElementById('f-hasta')?.addEventListener('change', (e) => { customHasta = e.target.value; actualizar(); });
+  document.getElementById('f-mes')?.addEventListener('change', (e) => { mesElegido = e.target.value; actualizar(); });
   const inputBusca = document.getElementById('f-busca');
   inputBusca?.addEventListener('input', (e) => {
     busqueda = e.target.value;
@@ -352,31 +414,8 @@ function render() {
     return;
   }
 
-  // Supabase/PostgREST limita cuantas filas devuelve UNA sola consulta
-  // (tope del proyecto, tipicamente 1000), sin importar el .limit() que se
-  // pida desde el cliente -- por eso hay que traer todo en paginas con
-  // .range() hasta que una pagina vuelva incompleta.
-  let ventasCargadas = [];
-  let errVentas = null;
-  const PAGINA = 1000;
-  let desde = 0;
-  while (true) {
-    const { data, error } = await sb.from('ventas')
-      .select('fecha,factura,codigo_sap,producto,cantidad,valor,cliente,cliente_nit,vendedor,sede,forma_pago')
-      .order('fecha', { ascending: false })
-      .range(desde, desde + PAGINA - 1);
-    if (error) { errVentas = error; break; }
-    ventasCargadas = ventasCargadas.concat(data || []);
-    if (!data || data.length < PAGINA) break;
-    desde += PAGINA;
-  }
-  if (errVentas) {
-    document.getElementById('wrap').innerHTML = '<div class="loading">No se pudo cargar el histórico de ventas: ' + errVentas.message + '</div>';
-    return;
-  }
-  ventas = ventasCargadas;
 
-  render();
+  await actualizar();
 })();
 </script>
 

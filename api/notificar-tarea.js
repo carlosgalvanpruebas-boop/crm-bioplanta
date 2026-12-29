@@ -32,6 +32,9 @@ const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const EMAIL_FROM = process.env.EMAIL_FROM || 'Agrotienda Bioplanta <onboarding@resend.dev>';
 const SITIO = 'https://crm-bioplanta.vercel.app';
 
+// El texto de la tarea lo escribe una persona: se limpia antes de ponerlo en el correo.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 function prioTexto(p) {
   return p === 'alta' ? 'Alta' : p === 'media' ? 'Media' : p === 'baja' ? 'Baja' : (p || '—');
 }
@@ -76,14 +79,23 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: false, motivo: 'RESEND_API_KEY no está configurada en Vercel todavía' });
   }
 
-  const { tarea_id } = req.body || {};
-  if (!tarea_id) return res.status(400).json({ error: 'Falta tarea_id' });
-
   const sbAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
   try {
+    // Solo alguien del equipo, con sesión y perfil activo (27-dic-2026).
+    // Antes cualquiera podía llamar esta función desde afuera.
+    const token = (req.headers.authorization || '').replace('Bearer ', '').trim();
+    if (!token) return res.status(401).json({ error: 'Falta autenticación' });
+    const { data: quien, error: errQuien } = await sbAdmin.auth.getUser(token);
+    if (errQuien || !quien || !quien.user) return res.status(401).json({ error: 'Sesión inválida, vuelve a iniciar sesión' });
+    const { data: perfil } = await sbAdmin.from('perfiles').select('activo').eq('id', quien.user.id).maybeSingle();
+    if (!perfil || !perfil.activo) return res.status(403).json({ error: 'No tienes permiso para enviar avisos' });
+
+    const { tarea_id } = req.body || {};
+    if (!tarea_id) return res.status(400).json({ error: 'Falta tarea_id' });
+
     const { data: tarea, error: errTarea } = await sbAdmin
       .from('tareas')
       .select('*, tarea_asignados(perfil_id, perfiles(nombre))')
@@ -109,19 +121,19 @@ module.exports = async (req, res) => {
       const nombre = (a.perfiles && a.perfiles.nombre) || 'compañero(a)';
       const html = `
         <div style="font-family:'Segoe UI',sans-serif;color:#1a2e1a;max-width:480px">
-          <p>Hola ${nombre},</p>
-          <p><b>${tarea.creado_por || 'Alguien del equipo'}</b> te asignó una nueva tarea en el CRM de Agrotienda Bioplanta:</p>
+          <p>Hola ${esc(nombre)},</p>
+          <p><b>${esc(tarea.creado_por || 'Alguien del equipo')}</b> te asignó una nueva tarea en el CRM de Agrotienda Bioplanta:</p>
           <div style="background:#eaefeb;border-radius:10px;padding:14px 16px;margin:14px 0">
-            <div style="font-size:15px;font-weight:700;color:#33513a">${tarea.titulo}</div>
-            ${tarea.descripcion ? `<div style="font-size:13px;color:#444;margin-top:6px">${tarea.descripcion}</div>` : ''}
-            <div style="font-size:12px;color:#666;margin-top:10px">Prioridad: <b>${prioTexto(tarea.prioridad)}</b> · Fecha límite: <b>${fechaTexto(tarea.fecha_limite)}</b></div>
+            <div style="font-size:15px;font-weight:700;color:#33513a">${esc(tarea.titulo)}</div>
+            ${tarea.descripcion ? `<div style="font-size:13px;color:#444;margin-top:6px">${esc(tarea.descripcion)}</div>` : ''}
+            <div style="font-size:12px;color:#666;margin-top:10px">Prioridad: <b>${esc(prioTexto(tarea.prioridad))}</b> · Fecha límite: <b>${fechaTexto(tarea.fecha_limite)}</b></div>
           </div>
           <p><a href="${SITIO}/tareas.html" style="background:#4f7c5a;color:#fff;padding:10px 18px;border-radius:20px;text-decoration:none;font-weight:600;display:inline-block">Ver en el Tablero de Tareas</a></p>
           <p style="font-size:11px;color:#999;margin-top:20px">Este es un correo automático del CRM de Agrotienda Bioplanta.</p>
         </div>`;
 
       try {
-        await enviarCorreo(correo, `Nueva tarea: ${tarea.titulo}`, html);
+        await enviarCorreo(correo, `Nueva tarea: ${String(tarea.titulo).replace(/[\r\n]+/g, ' ').slice(0, 150)}`, html);
         resultados.push({ perfil_id: a.perfil_id, enviado: true });
       } catch (e) {
         resultados.push({ perfil_id: a.perfil_id, enviado: false, motivo: e.message });

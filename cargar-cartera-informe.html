@@ -85,6 +85,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,input:focus-visible{outl
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let archivoHtml = null;   // contenido del archivo leído
 let archivoNombre = '';
@@ -176,7 +179,7 @@ function bind() {
         archivoHtml = null; archivoNombre = ''; archivoBytes = 0;
       }
     } catch (e) {
-      mensajeResultado = `<div class="msg err">❌ Error de red: ${e.message}</div>`;
+      mensajeResultado = `<div class="msg err">❌ Error de red: ${esc(e.message)}</div>`;
     }
     render();
     cargarHistorial();
@@ -192,7 +195,7 @@ async function cargarHistorial() {
   el.innerHTML = data.map(l => `
     <div class="hist-row">
       <span>${fmtFechaHora(l.fecha)}</span>
-      <span style="flex:1;padding:0 10px">${l.mensaje || '—'}</span>
+      <span style="flex:1;padding:0 10px">${esc(l.mensaje || '—')}</span>
       <span class="hist-estado ${l.status === 'ok' ? 'hist-ok' : 'hist-error'}">${l.status}</span>
     </div>
   `).join('');

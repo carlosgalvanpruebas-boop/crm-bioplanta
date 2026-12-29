@@ -61,6 +61,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .btn-mini{border:none;border-radius:7px;padding:8px 12px;font-size:11.5px;cursor:pointer;font-family:inherit;font-weight:700}
 .btn-vincular{background:var(--v3);color:#fff}
 .btn-autorizar{background:var(--v2);color:#fff}
+.btn-autorizar.falta{background:#dfe3dc;color:#5d6459}
+.btn-mini:disabled{opacity:.55;cursor:default}
+.aviso-cot{font-size:12.5px;font-weight:600;color:var(--vino);margin-top:8px}
 .btn-rechazar{background:#fde3e2;color:var(--vino)}
 .acciones-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .nota-obs{font-size:11.5px;color:#888;margin-top:8px;font-style:italic}
@@ -130,6 +133,11 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Solo se abren adjuntos guardados en el almacenamiento del CRM.
+const enlace = u => String(u || '').startsWith(SUPABASE_URL + '/storage/v1/object/') ? esc(u) : '#';
 
 let miId = null;
 let miPerfil = null;
@@ -272,7 +280,7 @@ async function renderMisReportes() {
   cache.misReportes = data || [];
 
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudieron cargar los reportes: ${error.message}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudieron cargar los reportes: ${esc(error.message)}</div></div>`;
     return;
   }
 
@@ -289,18 +297,18 @@ async function renderMisReportes() {
         <div class="rep-card">
           <div class="rep-top">
             <div>
-              <div class="rep-prod">${r.producto}${r.cantidad ? ' · ' + r.cantidad : ''}</div>
+              <div class="rep-prod">${esc(r.producto)}${r.cantidad ? ' · ' + r.cantidad : ''}</div>
               <div class="rep-meta">${fmtFecha(r.created_at)}</div>
             </div>
             <div class="badges">
               <span class="badge b-sede">${r.sede}</span>
-              <span class="badge b-urg-${r.urgencia.toLowerCase()}">${r.urgencia}</span>
+              <span class="badge b-urg-${r.urgencia.toLowerCase()}">${esc(r.urgencia)}</span>
               <span class="badge b-estado-${r.estado}">${estadoTexto(r.estado)}</span>
             </div>
           </div>
-          ${r.motivo ? `<div class="rep-motivo">${r.motivo}</div>` : ''}
+          ${r.motivo ? `<div class="rep-motivo">${esc(r.motivo)}</div>` : ''}
           ${r.cantidad_autorizada != null && r.cantidad_autorizada !== r.cantidad ? `<div class="rep-motivo"><b>Cantidad autorizada:</b> ${r.cantidad_autorizada}</div>` : ''}
-          ${r.justificacion && r.estado !== 'pendiente' ? `<div class="rep-motivo"><b>Nota de Carlos:</b> ${r.justificacion}</div>` : ''}
+          ${r.justificacion && r.estado !== 'pendiente' ? `<div class="rep-motivo"><b>Nota de Carlos:</b> ${esc(r.justificacion)}</div>` : ''}
         </div>
       `).join('')}
     </div>
@@ -315,7 +323,7 @@ async function renderBandeja() {
 
   const { data, error } = await sb.from('reportes_compra').select('*').order('created_at', { ascending: false });
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudo cargar: ${error.message}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudo cargar: ${esc(error.message)}</div></div>`;
     return;
   }
   cache.bandeja = data || [];
@@ -369,17 +377,17 @@ function pintarBandeja() {
         <div class="rep-card" data-reporte="${r.id}">
           <div class="rep-top">
             <div>
-              <div class="rep-prod">${r.producto}${r.cantidad ? ' · ' + r.cantidad : ''}</div>
-              <div class="rep-meta">${fmtFecha(r.created_at)} · origen: ${r.origen}</div>
+              <div class="rep-prod">${esc(r.producto)}${r.cantidad ? ' · ' + r.cantidad : ''}</div>
+              <div class="rep-meta">${fmtFecha(r.created_at)} · origen: ${esc(r.origen)}</div>
             </div>
             <div class="badges">
               <span class="badge b-sede">${r.sede}</span>
-              <span class="badge b-urg-${r.urgencia.toLowerCase()}">${r.urgencia}</span>
+              <span class="badge b-urg-${r.urgencia.toLowerCase()}">${esc(r.urgencia)}</span>
               <span class="badge b-estado-${r.estado}">${estadoTexto(r.estado)}</span>
             </div>
           </div>
-          ${r.motivo ? `<div class="rep-motivo"><b>Motivo:</b> ${r.motivo}</div>` : ''}
-          ${r.justificacion ? `<div class="rep-motivo"><b>Justificación:</b> ${r.justificacion}</div>` : ''}
+          ${r.motivo ? `<div class="rep-motivo"><b>Motivo:</b> ${esc(r.motivo)}</div>` : ''}
+          ${r.justificacion ? `<div class="rep-motivo"><b>Justificación:</b> ${esc(r.justificacion)}</div>` : ''}
           ${renderPanelCotizaciones(r, cots)}
         </div>
       `;
@@ -407,9 +415,9 @@ function renderPanelCotizaciones(reporte, cots) {
         <div class="cot-item">
           <div class="cot-radio">
             ${!soloLectura && cots.length > 1 ? `<input type="radio" name="sel-${reporte.id}" value="${v.id}" ${v.ganadora ? 'checked' : ''}>` : ''}
-            <span>${c.proveedor_nombre} — ${c.producto_servicio} — ${fmtCOP(c.valor_cotizado)}${marcada}</span>
+            <span>${esc(c.proveedor_nombre)} — ${esc(c.producto_servicio)} — ${fmtCOP(c.valor_cotizado)}${marcada}</span>
           </div>
-          <a href="${c.archivo_url}" target="_blank" class="btn-mini btn-vincular" style="text-decoration:none">📎 Ver archivo</a>
+          <a href="${enlace(c.archivo_url)}" target="_blank" class="btn-mini btn-vincular" style="text-decoration:none">📎 Ver archivo</a>
         </div>
       `;
     });
@@ -425,7 +433,7 @@ function renderPanelCotizaciones(reporte, cots) {
           ${disponibles.map(c => {
             const usos = cache.cotizaciones.usosPorCotizacion[c.id] || 0;
             const nota = usos ? ` (ya usada en ${usos} pedido${usos > 1 ? 's' : ''})` : '';
-            return `<option value="${c.id}">${c.proveedor_nombre} — ${c.producto_servicio} — ${fmtCOP(c.valor_cotizado)}${nota}</option>`;
+            return `<option value="${c.id}">${esc(c.proveedor_nombre)} — ${esc(c.producto_servicio)} — ${fmtCOP(c.valor_cotizado)}${nota}</option>`;
           }).join('')}
         </select>
         <button class="btn-mini btn-vincular" onclick="vincularCotizacion('${reporte.id}')">🔗 Vincular</button>
@@ -438,13 +446,13 @@ function renderPanelCotizaciones(reporte, cots) {
       </div>
       <div class="field" style="margin-top:10px">
         <label>Justificación${cots.length > 1 ? ' (obligatoria si hay más de una cotización)' : ' (opcional)'}</label>
-        <textarea id="just-${reporte.id}" rows="2" placeholder="Ej: se eligió por mejor tiempo de entrega, aunque no era la más barata">${reporte.justificacion || ''}</textarea>
+        <textarea id="just-${reporte.id}" rows="2" placeholder="Ej: se eligió por mejor tiempo de entrega, aunque no era la más barata">${esc(reporte.justificacion || '')}</textarea>
       </div>
       <div class="acciones-row">
-        <button class="btn-mini btn-autorizar" ${!cots.length ? 'disabled' : ''} onclick="autorizarReporte('${reporte.id}')">✅ Autorizar</button>
+        <button class="btn-mini btn-autorizar ${cots.length ? '' : 'falta'}" id="btn-aut-${reporte.id}" onclick="autorizarReporte('${reporte.id}')">${cots.length ? '✅ Autorizar' : '🔒 Autorizar'}</button>
         <button class="btn-mini btn-rechazar" onclick="rechazarReporte('${reporte.id}')">❌ Rechazar</button>
       </div>
-      <div class="nota-obs">El botón "Autorizar" se activa solo cuando hay al menos una cotización vinculada.</div>
+      <div class="aviso-cot" id="aviso-${reporte.id}" role="status">${cots.length ? '' : 'Para autorizar, primero elige una cotización arriba y toca «Vincular».'}</div>
     `;
   } else if (reporte.estado === 'pendiente' && !esSuperAdmin) {
     html += `<div class="nota-obs">Solo Carlos puede autorizar o rechazar esta solicitud.</div>`;
@@ -466,7 +474,7 @@ async function renderCotizaciones() {
   ]);
 
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudo cargar: ${error.message}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudo cargar: ${esc(error.message)}</div></div>`;
     return;
   }
 
@@ -490,7 +498,7 @@ async function renderCotizaciones() {
 function pintarListaCotizaciones() {
   const q = (document.getElementById('buscar-cot').value || '').toLowerCase().trim();
   const lista = cache.listaCotizaciones.filter(c =>
-    !q || c.proveedor_nombre.toLowerCase().includes(q) || c.producto_servicio.toLowerCase().includes(q)
+    !q || String(c.proveedor_nombre || '').toLowerCase().includes(q) || String(c.producto_servicio || '').toLowerCase().includes(q)
   );
 
   const cont = document.getElementById('lista-cotizaciones');
@@ -504,11 +512,11 @@ function pintarListaCotizaciones() {
     return `
       <div class="cot-list-item">
         <div class="cot-list-info">
-          <b>${c.proveedor_nombre} — ${c.producto_servicio}</b>
-          <div class="cot-list-meta">${fmtCOP(c.valor_cotizado)} · ${c.sede || 'Ambas'} · ${fmtFecha(c.created_at)} · ${usos ? `usada en ${usos} pedido${usos > 1 ? 's' : ''}` : 'sin usar todavía'}</div>
+          <b>${esc(c.proveedor_nombre)} — ${esc(c.producto_servicio)}</b>
+          <div class="cot-list-meta">${fmtCOP(c.valor_cotizado)} · ${esc(c.sede || 'Ambas')} · ${fmtFecha(c.created_at)} · ${usos ? `usada en ${usos} pedido${usos > 1 ? 's' : ''}` : 'sin usar todavía'}</div>
         </div>
         <div class="cot-list-btns">
-          <a href="${c.archivo_url}" target="_blank" class="btn-mini btn-vincular" style="text-decoration:none">📎 Ver</a>
+          <a href="${enlace(c.archivo_url)}" target="_blank" class="btn-mini btn-vincular" style="text-decoration:none">📎 Ver</a>
           ${esSuperAdmin ? `<button class="btn-mini btn-eliminar" onclick="eliminarCotizacion('${c.id}')">🗑️ Eliminar</button>` : ''}
         </div>
       </div>
@@ -551,7 +559,16 @@ async function vincularCotizacion(reporteId) {
 async function autorizarReporte(reporteId) {
   const reporte = cache.bandeja.find(r => r.id === reporteId);
   const cots = cache.cotizaciones.porReporte[reporteId] || [];
-  if (!cots.length) { alert('Vincula al menos una cotización antes de autorizar.'); return; }
+  if (!cots.length) {
+    // Antes el botón quedaba bloqueado sin verse bloqueado: tocarlo no hacía nada.
+    const sel = document.getElementById(`sel-vincular-${reporteId}`);
+    const hay = sel && sel.options.length > 1;
+    document.getElementById(`aviso-${reporteId}`).textContent = hay
+      ? 'Falta la cotización: elígela en la lista de arriba y toca «Vincular».'
+      : 'No hay cotizaciones cargadas. Sube una desde «Proveedor», en la pantalla de inicio, y vuelve aquí.';
+    if (sel) { sel.style.borderColor = 'var(--vino)'; sel.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    return;
+  }
 
   let vinculoGanadorId = cots[0].id;
   if (cots.length > 1) {
@@ -583,7 +600,11 @@ async function autorizarReporte(reporteId) {
 
   const { data: { session } } = await sb.auth.getSession();
 
-  await Promise.all([
+  // Un solo toque: evita crear dos solicitudes de pedido por tocar dos veces.
+  const btn = document.getElementById(`btn-aut-${reporteId}`);
+  if (btn) { btn.disabled = true; btn.textContent = 'Autorizando...'; }
+
+  const resultados = await Promise.all([
     sb.from('cotizacion_reporte').update({
       ganadora: true,
       justificacion: justificacion || null,
@@ -598,6 +619,12 @@ async function autorizarReporte(reporteId) {
       cantidad_autorizada: cantidadAutorizada,
     }).eq('id', reporteId),
   ]);
+  const fallo = resultados.find(r => r.error);
+  if (fallo) {
+    alert('No se pudo autorizar: ' + fallo.error.message);
+    if (btn) { btn.disabled = false; btn.textContent = '✅ Autorizar'; }
+    return;
+  }
 
   // Al autorizar, se crea automáticamente la solicitud de pedido (1.7) ya lista
   // para que Diego (o quien suba pedidos a SAP) la encuentre en su bandeja, con

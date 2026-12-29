@@ -119,6 +119,9 @@ a:focus-visible,button:focus-visible,.btn-h:focus-visible,input:focus-visible,se
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const SEDES = ['Chigorodó', 'Belén de Bajirá'];
 
@@ -157,7 +160,7 @@ let logsAbiertos = new Set(); // ids de negociaciones con la bitácora desplegad
 
 function renderColabBar() {
   document.getElementById('colab-bar').innerHTML =
-    `Sesión: <span class="session-badge">${miNombre}</span>`;
+    `Sesión: <span class="session-badge">${esc(miNombre)}</span>`;
 }
 
 function setActiveBtn() {
@@ -185,7 +188,7 @@ async function render() {
 // ── NUEVA NEGOCIACIÓN ────────────────────────────────────────────────────────
 function htmlNueva() {
   const opcionesResp = perfiles.map(p =>
-    `<option value="${p.id}"${p.id === miId ? ' selected' : ''}>${p.nombre}</option>`
+    `<option value="${p.id}"${p.id === miId ? ' selected' : ''}>${esc(p.nombre)}</option>`
   ).join('');
   const opcionesSede = SEDES.map(s => `<option value="${s}">${s}</option>`).join('');
 
@@ -285,7 +288,7 @@ async function renderLista(estados) {
     const logHtml = logAbierto ? `
       <div class="seg-log">
         ${seguimientos.length === 0 ? '<div class="seg-item">Sin notas de seguimiento todavía</div>' : seguimientos.map(s =>
-          `<div class="seg-item"><b>${s.creado_por_nombre || '—'}</b> · ${fechaHoraCorta(s.creado_en)}<br>${s.nota}</div>`
+          `<div class="seg-item"><b>${esc(s.creado_por_nombre || '—')}</b> · ${fechaHoraCorta(s.creado_en)}<br>${esc(s.nota)}</div>`
         ).join('')}
         <div class="seg-add">
           <input type="text" placeholder="Agregar nota de seguimiento..." data-seg-input="${n.id}">
@@ -306,19 +309,19 @@ async function renderLista(estados) {
       <div class="rowcard">
         <div class="rowcard-top">
           <div>
-            <div class="rowcard-tit">${n.cliente}${n.cliente_nit ? ` <span style="font-weight:400;color:#999;font-size:11.5px">(${n.cliente_nit})</span>` : ''}</div>
-            ${n.producto_interes ? `<div class="rowcard-desc">${n.producto_interes}</div>` : ''}
+            <div class="rowcard-tit">${esc(n.cliente)}${n.cliente_nit ? ` <span style="font-weight:400;color:#999;font-size:11.5px">(${esc(n.cliente_nit)})</span>` : ''}</div>
+            ${n.producto_interes ? `<div class="rowcard-desc">${esc(n.producto_interes)}</div>` : ''}
           </div>
           <span class="estado-tag estado-${n.estado}">${estadoTexto(n.estado)}</span>
         </div>
         <div class="rowcard-meta${vencida ? ' venc' : ''}">
           <span>📍 ${n.sede}</span>
           <span>💰 ${money(n.valor_estimado)}</span>
-          <span>👤 ${n.responsable_nombre || '—'}</span>
+          <span>👤 ${esc(n.responsable_nombre || '—')}</span>
           ${n.proxima_fecha_seguimiento ? `<span>${vencida ? '⚠️ Vencida:' : '📅 Próximo seguimiento:'} ${fechaCorta(n.proxima_fecha_seguimiento)}</span>` : ''}
           ${n.estado !== 'abierta' && n.cerrada_en ? `<span>Cerrada: ${fechaCorta(n.cerrada_en.slice(0,10))}</span>` : ''}
         </div>
-        ${n.motivo_cierre ? `<div class="rowcard-desc">Motivo: ${n.motivo_cierre}</div>` : ''}
+        ${n.motivo_cierre ? `<div class="rowcard-desc">Motivo: ${esc(n.motivo_cierre)}</div>` : ''}
         ${logHtml}
         ${acciones}
       </div>`;

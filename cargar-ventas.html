@@ -98,6 +98,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const ALIAS = {
   factura: ['numero de documento', 'número de documento', 'numero de factura', 'número de factura', 'no. factura', 'factura', 'documento'],
@@ -255,9 +258,9 @@ function render() {
     <div class="card">
       <h3>2. Vista previa (${filas.length} líneas detectadas)</h3>
       <div style="overflow-x:auto"><table>
-        <thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+        <thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
         <tbody>
-          ${preview.map(f => `<tr>${cols.map(c => `<td>${(c.startsWith('fecha') ? fechaCelda(f[c]) : f[c]) || '—'}</td>`).join('')}</tr>`).join('')}
+          ${preview.map(f => `<tr>${cols.map(c => `<td>${esc((c.startsWith('fecha') ? fechaCelda(f[c]) : f[c]) || '—')}</td>`).join('')}</tr>`).join('')}
         </tbody>
       </table></div>
       <h3 style="margin-top:16px">Total por mes de este archivo</h3>
@@ -459,7 +462,7 @@ function bind() {
     }
 
     if (errorMsg) {
-      mensajeResultado = `<div class="msg err">❌ ${errorMsg} (se alcanzaron a procesar ${totales.procesadas} líneas antes del error — puedes volver a subir el mismo archivo, las líneas ya cargadas se actualizan sin duplicarse)</div>`;
+      mensajeResultado = `<div class="msg err">❌ ${esc(errorMsg)} (se alcanzaron a procesar ${totales.procesadas} líneas antes del error — puedes volver a subir el mismo archivo, las líneas ya cargadas se actualizan sin duplicarse)</div>`;
     } else {
       mensajeResultado = `
         <div class="resumen">
@@ -495,7 +498,7 @@ async function cargarHistorial() {
   el.innerHTML = data.map(l => `
     <div class="hist-row">
       <span>${fmtFechaHora(l.fecha)}</span>
-      <span style="flex:1;padding:0 10px">${l.mensaje || '—'}</span>
+      <span style="flex:1;padding:0 10px">${esc(l.mensaje || '—')}</span>
       <span class="hist-estado ${l.status === 'ok' ? 'hist-ok' : 'hist-error'}">${l.status}</span>
     </div>
   `).join('');

@@ -183,6 +183,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
@@ -211,7 +214,7 @@ function bultosCalculado(f) {
 
 function renderColabBar() {
   document.getElementById('colab-bar').innerHTML =
-    `Sesión: <span class="session-badge">${miNombre}</span>`;
+    `Sesión: <span class="session-badge">${esc(miNombre)}</span>`;
 }
 
 function mesActualNombre() {
@@ -229,8 +232,8 @@ function pintarListaProductores(lista) {
     ? '<div class="empty">Sin resultados</div>'
     : lista.map(p => `
       <div class="res-item" data-id="${p.id}">
-        <b>${p.predio}</b> — ${p.productor_nombre}
-        <span>${p.municipio || '—'} · ${p.hectareas_total ? p.hectareas_total + ' ha' : ''}</span>
+        <b>${esc(p.predio)}</b> — ${esc(p.productor_nombre)}
+        <span>${esc(p.municipio || '—')} · ${p.hectareas_total ? p.hectareas_total + ' ha' : ''}</span>
       </div>`).join('');
   list.querySelectorAll('.res-item').forEach(el => {
     el.addEventListener('click', () => abrirProductor(el.dataset.id));
@@ -303,9 +306,9 @@ async function renderPendientes() {
     ? '<div class="empty">🎉 Todos los productores con plan cargado ya tienen registrada su fertilización de este mes.</div>'
     : items.map(it => `
       <div class="pend-card" data-id="${it.productorId}">
-        <b>${it.p.predio}</b> — ${it.p.productor_nombre}
-        <div class="sub">${it.p.municipio || '—'}</div>
-        <div class="pend-prods">${it.filas.map(f => `<span class="pend-chip">${f.producto} · ${fmtBultos(f.cantidad_bultos)}</span>`).join('')}</div>
+        <b>${esc(it.p.predio)}</b> — ${esc(it.p.productor_nombre)}
+        <div class="sub">${esc(it.p.municipio || '—')}</div>
+        <div class="pend-prods">${it.filas.map(f => `<span class="pend-chip">${esc(f.producto)} · ${fmtBultos(f.cantidad_bultos)}</span>`).join('')}</div>
       </div>`).join('');
 
   const sinVincularHtml = sinVincular.length === 0 ? '' : `
@@ -381,12 +384,12 @@ function renderFicha() {
         return `
         <div class="toca-item">
           <div>
-            <div class="toca-prod">${f.producto}</div>
+            <div class="toca-prod">${esc(f.producto)}</div>
             <div class="toca-cant">${fmtBultos(bultos)}${f.dosis_gramos_palma ? ' · dosis ' + f.dosis_gramos_palma + ' g/palma' : ''}</div>
           </div>
           ${yaRegistradoParaCiclo(f)
             ? '<span class="chip-hecho">✓ Ya registrado</span>'
-            : `<button class="btn-marcar" data-producto="${f.producto}" data-cantidad="${bultos || ''}">Marcar comprado</button>`}
+            : `<button class="btn-marcar" data-producto="${esc(f.producto)}" data-cantidad="${bultos || ''}">Marcar comprado</button>`}
         </div>
       `;
       }).join('');
@@ -414,7 +417,7 @@ function renderFicha() {
           return `
           <tr${f.mes === mesHoy ? ' style="background:var(--vbg)"' : ''}>
             <td>${cumplido ? '' : `<input type="checkbox" class="chk-ciclo" data-id="${f.id}">`}</td>
-            <td>${f.mes}</td><td>${f.producto}</td><td>${f.dosis_gramos_palma || '—'}</td><td>${fmtBultos(bultosCalculado(f))}</td>
+            <td>${f.mes}</td><td>${esc(f.producto)}</td><td>${f.dosis_gramos_palma || '—'}</td><td>${fmtBultos(bultosCalculado(f))}</td>
             <td>${cumplido ? '<span class="chip-mini">✓ Cumplido</span>' : '—'}</td>
           </tr>`;
         }).join('')}</tbody>
@@ -433,8 +436,8 @@ function renderFicha() {
     : registrosActual.map(r => {
         const fechaS = new Date(r.fecha + 'T00:00:00').toLocaleDateString('es-CO', { day:'2-digit', month:'short', year:'numeric' });
         return `<div class="hist-row">
-          <span>${r.producto} — ${fmtBultos(r.cantidad_bultos)}</span>
-          <span class="f">${fechaS} · ${r.perfiles ? r.perfiles.nombre : '—'}</span>
+          <span>${esc(r.producto)} — ${fmtBultos(r.cantidad_bultos)}</span>
+          <span class="f">${fechaS} · ${esc(r.perfiles ? r.perfiles.nombre : '—')}</span>
         </div>`;
       }).join('');
 
@@ -443,8 +446,8 @@ function renderFicha() {
     <div class="ficha">
       <div class="ficha-top">
         <div>
-          <h2>${p.predio}</h2>
-          <div class="sub">${p.productor_nombre}${p.productor_cedula ? ' · C.C. ' + p.productor_cedula : ''} · ${p.municipio || '—'}</div>
+          <h2>${esc(p.predio)}</h2>
+          <div class="sub">${esc(p.productor_nombre)}${esc(p.productor_cedula ? ' · C.C. ' + p.productor_cedula : '')} · ${esc(p.municipio || '—')}</div>
         </div>
       </div>
 
@@ -651,7 +654,7 @@ document.getElementById('lote-guardar').addEventListener('click', async () => {
 
   const { data, error } = await sb.from('productores_palma').select('*').order('predio');
   if (error) {
-    document.getElementById('app').innerHTML = `<div class="empty">No se pudo cargar la base de productores de palma. Es posible que tu usuario no tenga permiso asignado.<br><br>${error.message}</div>`;
+    document.getElementById('app').innerHTML = `<div class="empty">No se pudo cargar la base de productores de palma. Es posible que tu usuario no tenga permiso asignado.<br><br>${esc(error.message)}</div>`;
     return;
   }
   productores = data || [];

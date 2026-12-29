@@ -115,6 +115,11 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Solo se abren adjuntos guardados en el almacenamiento del CRM.
+const enlace = u => String(u || '').startsWith(SUPABASE_URL + '/storage/v1/object/') ? esc(u) : '#';
 
 let miId = null;
 let miPerfil = null;
@@ -236,7 +241,7 @@ async function renderPorSubir() {
 
   const { data, error } = await sb.from('solicitudes_pedido').select('*').eq('estado', 'pendiente_subir').order('created_at', { ascending: true });
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${error.message}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(error.message)}</div></div>`;
     return;
   }
 
@@ -284,7 +289,7 @@ async function renderPorTramitar() {
 
   const { data, error } = await sb.from('solicitudes_pedido').select('*').eq('estado', 'subido_sap').order('fecha_subida_sap', { ascending: true });
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${error.message}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(error.message)}</div></div>`;
     return;
   }
 
@@ -331,7 +336,7 @@ async function renderHistorial() {
 
   const { data, error } = await sb.from('solicitudes_pedido').select('*').order('created_at', { ascending: false });
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${error.message}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(error.message)}</div></div>`;
     return;
   }
 
@@ -395,8 +400,8 @@ function tarjetaSolicitud(s, modo) {
   let timeline = '';
   if (modo === 'solo-ver') {
     const partes = [`Creada: ${fmtFecha(s.created_at)}`];
-    if (s.fecha_subida_sap) partes.push(`Subida a SAP: ${fmtFecha(s.fecha_subida_sap)}${nombreDe(s.subido_sap_por) ? ' por ' + nombreDe(s.subido_sap_por) : ''}${s.numero_pedido ? ' (pedido ' + s.numero_pedido + ')' : ''}`);
-    if (s.fecha_aceptacion) partes.push(`Orden enviada: ${fmtFecha(s.fecha_aceptacion)}${nombreDe(s.aceptado_por) ? ' por ' + nombreDe(s.aceptado_por) : ''}${s.numero_orden_compra ? ' (orden ' + s.numero_orden_compra + ')' : ''}`);
+    if (s.fecha_subida_sap) partes.push(`Subida a SAP: ${fmtFecha(s.fecha_subida_sap)}${nombreDe(s.subido_sap_por) ? ' por ' + nombreDe(s.subido_sap_por) : ''}${esc(s.numero_pedido ? ' (pedido ' + s.numero_pedido + ')' : '')}`);
+    if (s.fecha_aceptacion) partes.push(`Orden enviada: ${fmtFecha(s.fecha_aceptacion)}${nombreDe(s.aceptado_por) ? ' por ' + nombreDe(s.aceptado_por) : ''}${esc(s.numero_orden_compra ? ' (orden ' + s.numero_orden_compra + ')' : '')}`);
     timeline = `<div class="timeline">${partes.join(' · ')}</div>`;
   }
 
@@ -404,8 +409,8 @@ function tarjetaSolicitud(s, modo) {
     <div class="rep-card">
       <div class="rep-top">
         <div>
-          <div class="rep-prod">${s.producto}${s.cantidad ? ' · ' + s.cantidad : ''}</div>
-          <div class="rep-meta">${s.proveedor ? s.proveedor + ' · ' : ''}${fmtFecha(s.created_at)}</div>
+          <div class="rep-prod">${esc(s.producto)}${s.cantidad ? ' · ' + s.cantidad : ''}</div>
+          <div class="rep-meta">${esc(s.proveedor ? s.proveedor + ' · ' : '')}${fmtFecha(s.created_at)}</div>
         </div>
         <div class="badges">
           <span class="badge b-sede">${s.sede_destino || 'Ambas'}</span>
@@ -413,8 +418,8 @@ function tarjetaSolicitud(s, modo) {
           <span class="badge b-estado-${s.estado}">${estadoTexto(s.estado)}</span>
         </div>
       </div>
-      ${s.observacion ? `<div class="rep-motivo">${s.observacion}</div>` : ''}
-      ${cot ? `<div class="rep-motivo"><a href="${cot.archivo_url}" target="_blank" class="btn-mini btn-ver" style="text-decoration:none;display:inline-block">📎 Ver cotización</a></div>` : ''}
+      ${s.observacion ? `<div class="rep-motivo">${esc(s.observacion)}</div>` : ''}
+      ${cot ? `<div class="rep-motivo"><a href="${enlace(cot.archivo_url)}" target="_blank" class="btn-mini btn-ver" style="text-decoration:none;display:inline-block">📎 Ver cotización</a></div>` : ''}
       ${timeline}
       ${acciones}
     </div>

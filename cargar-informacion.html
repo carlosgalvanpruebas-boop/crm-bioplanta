@@ -80,6 +80,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Todo lo que en el diseño original debía sincronizarse solo desde SAP,
 // pero que hoy — mientras no exista esa sincronización automática — hay
@@ -104,14 +107,14 @@ function render() {
       ${CARGAS.map(c => c.listo ? `
         <a class="card" href="${c.href}">
           <div class="card-ico">${c.icono}</div>
-          <div class="card-tit">${c.nombre}</div>
+          <div class="card-tit">${esc(c.nombre)}</div>
           <div class="card-desc">${c.desc}</div>
           <span class="card-badge b-listo">Disponible</span>
         </a>
       ` : `
         <div class="card pronto">
           <div class="card-ico">${c.icono}</div>
-          <div class="card-tit">${c.nombre}</div>
+          <div class="card-tit">${esc(c.nombre)}</div>
           <div class="card-desc">${c.desc}</div>
           <span class="card-badge b-pronto">Próximamente</span>
         </div>

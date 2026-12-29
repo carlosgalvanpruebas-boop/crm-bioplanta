@@ -86,6 +86,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let filas = [];       // [{categoria, count, cantidad, valor, costo_prom, margen_pct, esNuevo}]
 let puedeEditar = false;
@@ -117,7 +120,7 @@ function render() {
         <tbody>
           ${filas.map((f, i) => `
             <tr>
-              <td>${f.categoria}${f.esNuevo ? '<span class="tag-nuevo">Nuevo, sin margen guardado</span>' : ''}</td>
+              <td>${esc(f.categoria)}${f.esNuevo ? '<span class="tag-nuevo">Nuevo, sin margen guardado</span>' : ''}</td>
               <td class="num">${f.count}</td>
               <td class="num">${fmtMoneda(f.costo_prom)}</td>
               <td class="num">${puedeEditar ? `<input type="number" step="0.1" class="margen" data-i="${i}" value="${f.margen_pct}">` : (f.margen_pct + '%')}</td>
@@ -163,7 +166,7 @@ async function guardar(indices) {
   }));
   const { error } = await sb.from('margenes_categoria').upsert(payload, { onConflict: 'categoria' });
   if (error) {
-    mensaje = `<div class="msg err">❌ No se pudo guardar: ${error.message}</div>`;
+    mensaje = `<div class="msg err">❌ No se pudo guardar: ${esc(error.message)}</div>`;
   } else {
     indices.forEach(i => { filas[i].esNuevo = false; });
     mensaje = `<div class="msg ok">✅ Guardado correctamente.</div>`;
@@ -201,7 +204,7 @@ async function cargarDatos() {
   ]);
 
   if (errInv || errMar) {
-    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudo cargar la información: ${(errInv || errMar).message}</div>`;
+    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudo cargar la información: ${esc((errInv || errMar).message)}</div>`;
     return;
   }
 

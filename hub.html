@@ -102,6 +102,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const SUBMODULOS = {
   1: { nombre: 'Mostrador', icono: '🛒', items: [
@@ -114,6 +117,7 @@ const SUBMODULOS = {
         { id:'1.7', nombre:'Solicitudes de pedido', href:'solicitudes-pedido.html', listo:true },
         { id:'1.8', nombre:'Fertilización de palma', href:'fertilizacion-palma.html', listo:true },
         { id:'1.9', nombre:'Preconteo de inventario', href:'resumen-inventario.html', listo:true },
+        { id:'1.10', nombre:'Seguimiento de clientes', href:'seguimiento-clientes.html', listo:true },
       ]},
   2: { nombre: 'Administrativo', icono: '📊', items: [
         { id:'2.1', nombre:'Análisis de inventario', href:'analisis-inventario.html', listo:true },
@@ -124,7 +128,7 @@ const SUBMODULOS = {
         { id:'2.7', nombre:'Productores de palma', href:'productores-palma.html', listo:true },
         { id:'2.8', nombre:'Resumen inventario', href:'resumen-inventario.html', listo:true },
         { id:'2.9', nombre:'Fertilización de palma', href:'fertilizacion-palma.html', listo:true },
-        { id:'2.10', nombre:'Alertas de clientes', href:'alertas-clientes.html', listo:true },
+        { id:'2.10', nombre:'Seguimiento de clientes', href:'seguimiento-clientes.html', listo:true },
       ]},
   3: { nombre: 'Gerencia', icono: '📈', items: [
         { id:'3.1', nombre:'Ventas por almacén', href:'gerencia-ventas.html', listo:true },
@@ -166,9 +170,9 @@ function renderGrupo(numero, nivel, esSuperAdmin, submodulosParciales) {
     return subsPermitidos.includes(it.id);
   }).map(it => {
     if (it.listo) {
-      return `<a class="sub-item" href="${it.href}"><span>${it.id} ${it.nombre}</span><span class="badge-count" data-badge="${it.id}" style="display:none"></span></a>`;
+      return `<a class="sub-item" href="${it.href}"><span>${it.id} ${esc(it.nombre)}</span><span class="badge-count" data-badge="${it.id}" style="display:none"></span></a>`;
     }
-    return `<div class="sub-item pronto"><span>${it.id} ${it.nombre}</span><span class="sub-badge">Próximamente</span></div>`;
+    return `<div class="sub-item pronto"><span>${it.id} ${esc(it.nombre)}</span><span class="sub-badge">Próximamente</span></div>`;
   }).join('');
 
   if (!itemsHtml) return '';
@@ -179,7 +183,7 @@ function renderGrupo(numero, nivel, esSuperAdmin, submodulosParciales) {
         <div class="grp-ico">${g.icono}</div>
         <div class="grp-tag ${tagClase(nivelMostrado)}">${tagTexto(nivelMostrado)}</div>
       </div>
-      <div class="grp-nom">${numero}. ${g.nombre}</div>
+      <div class="grp-nom">${numero}. ${esc(g.nombre)}</div>
       <div class="sub-list">${itemsHtml}</div>
     </div>
   `;
@@ -275,6 +279,13 @@ async function cargarBadges(userId, perfil, nivel2) {
     pintarBadge('neg', count);
   } catch (e) {}
 
+  // Seguimiento de clientes (Fase 55): a cuántos hay que contactar hoy.
+  try {
+    const { data } = await sb.rpc('seguimiento_pendientes');
+    pintarBadge('1.10', data);
+    pintarBadge('2.10', data);
+  } catch (e) {}
+
   // Revisión diaria (Fase 52): casos sin corregir.
   try {
     const { count } = await sb.from('casos_revision').select('id', { count: 'exact', head: true }).in('estado', ['pendiente', 'en_revision']);
@@ -323,7 +334,7 @@ async function salir() {
     return;
   }
 
-  document.getElementById('who').innerHTML = `<b>${perfil.nombre}</b><br>${perfil.cargo} · ${perfil.sede}`;
+  document.getElementById('who').innerHTML = `<b>${esc(perfil.nombre)}</b><br>${esc(perfil.cargo)} · ${perfil.sede}`;
   if (perfil.es_super_admin) {
     document.getElementById('btn-panel-accesos').style.display = 'inline-block';
   }

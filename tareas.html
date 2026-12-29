@@ -127,6 +127,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const CARGOS_NO_RECIBEN = ['Directora Administrativa', 'Gerente'];
 
@@ -144,7 +147,7 @@ let filtroSoloMias = false;
 
 function renderColabBar() {
   document.getElementById('colab-bar').innerHTML =
-    `Sesión: <span class="session-badge">${miNombre}</span>`;
+    `Sesión: <span class="session-badge">${esc(miNombre)}</span>`;
 }
 
 function setActiveBtn() {
@@ -166,7 +169,7 @@ async function render() {
 function htmlNueva() {
   const elegibles = perfiles.filter(p => !CARGOS_NO_RECIBEN.includes(p.cargo));
   const chips = elegibles.map(p =>
-    `<div class="asig-chip${seleccionados.includes(p.id) ? ' on' : ''}" data-pid="${p.id}">${p.nombre}</div>`
+    `<div class="asig-chip${seleccionados.includes(p.id) ? ' on' : ''}" data-pid="${p.id}">${esc(p.nombre)}</div>`
   ).join('');
 
   return `
@@ -236,7 +239,7 @@ function bindNueva() {
       // no debe impedir que la tarea quede creada en el tablero.
       fetch('/api/notificar-tarea', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${(await sb.auth.getSession()).data.session?.access_token || ''}` },
         body: JSON.stringify({ tarea_id: tarea.id }),
       }).catch(err => console.warn('No se pudo notificar por correo:', err));
 
@@ -281,13 +284,13 @@ async function renderMis() {
       const prioClase = t.prioridad === 'alta' ? ' alta' : '';
       return `
       <div class="card-t${prioClase}">
-        <div class="card-tit">${t.titulo}</div>
-        ${t.descripcion ? `<div class="card-desc">${t.descripcion}</div>` : ''}
+        <div class="card-tit">${esc(t.titulo)}</div>
+        ${t.descripcion ? `<div class="card-desc">${esc(t.descripcion)}</div>` : ''}
         <div class="card-meta">
           <span class="prio-tag${prioClase}">${prioTexto(t.prioridad)}</span>
           <span>${t.fecha_limite ? new Date(t.fecha_limite + 'T00:00:00').toLocaleDateString('es-CO',{day:'2-digit',month:'short'}) : ''}</span>
         </div>
-        <div style="font-size:11px;color:#999;margin-top:4px">Asignada por: ${t.creado_por || '—'}</div>
+        <div style="font-size:11px;color:#999;margin-top:4px">Asignada por: ${esc(t.creado_por || '—')}</div>
         <select class="card-sel" data-asig="${f.id}">
           <option value="por_hacer"${f.estado_individual==='por_hacer'?' selected':''}>Por hacer</option>
           <option value="en_proceso"${f.estado_individual==='en_proceso'?' selected':''}>En proceso</option>
@@ -325,7 +328,7 @@ async function renderTodas() {
   const personasSet = new Set();
   tareas.forEach(t => (t.tarea_asignados || []).forEach(a => a.perfiles && personasSet.add(a.perfiles.nombre)));
   const opcionesPersona = [...personasSet].map(n =>
-    `<option value="${n}"${filtroPersona===n?' selected':''}>${n}</option>`
+    `<option value="${esc(n)}"${filtroPersona===n?' selected':''}>${esc(n)}</option>`
   ).join('');
 
   const filtradas = tareas.filter(t => {
@@ -338,18 +341,18 @@ async function renderTodas() {
     ? '<div class="empty">No hay tareas que coincidan</div>'
     : filtradas.map(t => {
         const badges = (t.tarea_asignados || []).map(a =>
-          `<span class="asig-badge ${a.estado_individual}">${a.perfiles ? a.perfiles.nombre : '—'} · ${a.estado_individual.replace('_',' ')}</span>`
+          `<span class="asig-badge ${a.estado_individual}">${esc(a.perfiles ? a.perfiles.nombre : '—')} · ${a.estado_individual.replace('_',' ')}</span>`
         ).join('');
         return `
         <div class="rowcard">
           <div class="rowcard-top">
             <div>
-              <div class="rowcard-tit">${t.titulo}</div>
-              ${t.descripcion ? `<div class="rowcard-desc">${t.descripcion}</div>` : ''}
+              <div class="rowcard-tit">${esc(t.titulo)}</div>
+              ${t.descripcion ? `<div class="rowcard-desc">${esc(t.descripcion)}</div>` : ''}
             </div>
             <span class="prio-tag${t.prioridad==='alta'?' alta':''}">${prioTexto(t.prioridad)}</span>
           </div>
-          <div class="rowcard-meta">Creada por ${t.creado_por || '—'} ${t.fecha_limite ? '· vence ' + new Date(t.fecha_limite+'T00:00:00').toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}) : ''}</div>
+          <div class="rowcard-meta">Creada por ${esc(t.creado_por || '—')} ${t.fecha_limite ? '· vence ' + new Date(t.fecha_limite+'T00:00:00').toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}) : ''}</div>
           <div class="asignados-g">${badges || '<span class="asig-badge">Sin asignar</span>'}</div>
         </div>`;
       }).join('');

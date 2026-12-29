@@ -41,6 +41,9 @@ iframe{border:none;width:100%;display:block}
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function fmtFechaHora(iso) {
   if (!iso) return '';
@@ -72,7 +75,7 @@ function fmtFechaHora(iso) {
   const { data, error } = await sb.from('cartera_informe').select('html, actualizado_en, actualizado_por').eq('id', 1).maybeSingle();
 
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudo cargar el informe: ${error.message}</div>`;
+    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudo cargar el informe: ${esc(error.message)}</div>`;
     return;
   }
 

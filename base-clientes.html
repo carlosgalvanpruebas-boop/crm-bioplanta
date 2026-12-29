@@ -99,6 +99,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let clientes = [];
 let filtroSede = 'todas';
@@ -178,16 +181,16 @@ function render() {
 
   const filasHtml = lista.length ? lista.map(c => {
     const cat = categoriaEconomica(c.area_hectareas);
-    const ubicacion = [c.municipio, c.vereda ? `Vereda ${c.vereda}` : ''].filter(Boolean).join(' · ');
+    const ubicacion = [esc(c.municipio), c.vereda ? `Vereda ${esc(c.vereda)}` : ''].filter(Boolean).join(' · ');
     return `
       <div class="fila">
         <div class="f-info">
-          <div class="f-nom">${c.nombre || 'Sin nombre'} ${cat ? `<span class="cat-tag ${catClase(cat)}">${cat}</span>` : ''}</div>
-          <div class="f-meta">${c.telefono || '—'} · ${ubicacion || 'Sin ubicación'} · Registrado por ${c.colaboradora || '—'} (${fmtFecha(c.creado_en)})</div>
+          <div class="f-nom">${esc(c.nombre || 'Sin nombre')} ${cat ? `<span class="cat-tag ${catClase(cat)}">${cat}</span>` : ''}</div>
+          <div class="f-meta">${esc(c.telefono || '—')} · ${ubicacion || 'Sin ubicación'} · Registrado por ${esc(c.colaboradora || '—')} (${fmtFecha(c.creado_en)})</div>
         </div>
         <div class="f-datos">
-          ${c.sede ? `<span class="dato">📍 ${c.sede}</span>` : `<span class="sin-dato">Sin sede</span>`}
-          ${c.cultivo ? `<span class="dato">🌾 ${c.cultivo}</span>` : ''}
+          ${c.sede ? `<span class="dato">📍 ${esc(c.sede)}</span>` : `<span class="sin-dato">Sin sede</span>`}
+          ${c.cultivo ? `<span class="dato">🌾 ${esc(c.cultivo)}</span>` : ''}
           ${c.area_hectareas != null ? `<span class="dato">📐 ${c.area_hectareas} ha</span>` : ''}
           ${c.acepta_datos ? '' : `<span class="sin-dato">⚠️ Sin autorización</span>`}
         </div>
@@ -222,13 +225,13 @@ function render() {
       </select>
       <select onchange="filtroCultivo=this.value; render()">
         <option value="todos">Todo cultivo</option>
-        ${cultivos.map(c => `<option value="${c}" ${filtroCultivo===c?'selected':''}>${c}</option>`).join('')}
+        ${cultivos.map(c => `<option value="${esc(c)}" ${filtroCultivo===c?'selected':''}>${esc(c)}</option>`).join('')}
       </select>
       <select onchange="filtroMunicipio=this.value; render()">
         <option value="todos">Todo municipio</option>
-        ${municipios.map(m => `<option value="${m}" ${filtroMunicipio===m?'selected':''}>${m}</option>`).join('')}
+        ${municipios.map(m => `<option value="${esc(m)}" ${filtroMunicipio===m?'selected':''}>${esc(m)}</option>`).join('')}
       </select>
-      <input type="text" placeholder="Buscar nombre, cédula o teléfono..." value="${filtroTexto}" oninput="filtroTexto=this.value; render()">
+      <input type="text" placeholder="Buscar nombre, cédula o teléfono..." value="${esc(filtroTexto)}" oninput="filtroTexto=this.value; render()">
       <button class="btn-exp" onclick="exportarCSV(aplicarFiltros())">⬇️ Exportar CSV</button>
     </div>
     <div class="card">${filasHtml}</div>

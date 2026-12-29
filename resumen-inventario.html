@@ -124,6 +124,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const SEDES = ['Chigorodó', 'Belén de Bajirá'];
 const KEYWORDS_GRUPO = {
@@ -232,7 +235,7 @@ async function generarSorteosSiFaltan() {
 // Fase 46: asignación manual de grupo + frecuencia configurable
 // ---------------------------------------------------------
 function renderAsignarManual(grupos) {
-  const gruposOptions = (grupos || []).map(g => `<option value="${g.id}">${g.nombre}</option>`).join('');
+  const gruposOptions = (grupos || []).map(g => `<option value="${g.id}">${esc(g.nombre)}</option>`).join('');
   const frecSelects = SEDES.map(s => `
     <div class="field">
       <label>${s}</label>
@@ -348,8 +351,8 @@ async function renderSorteo() {
       <div class="card ${esMio ? 'mio' : ''}">
         <div class="sorteo-top">
           <div>
-            <div class="sorteo-grupo">${grupo.nombre}${etiquetaManual}</div>
-            <div class="sorteo-meta">${s.sede} · ${fmtFecha(s.semana)} · Le corresponde a: ${grupo.responsable_area} de esta sede ${esMio ? '— <b>te toca a ti</b>' : (esSuperAdmin ? '(no te toca contar a ti — ves el botón solo porque eres Super Admin, para poder probar la pantalla)' : '(en consulta — el conteo lo hace esa persona, no tú)')}</div>
+            <div class="sorteo-grupo">${esc(grupo.nombre)}${etiquetaManual}</div>
+            <div class="sorteo-meta">${s.sede} · ${fmtFecha(s.semana)} · Le corresponde a: ${esc(grupo.responsable_area)} de esta sede ${esMio ? '— <b>te toca a ti</b>' : (esSuperAdmin ? '(no te toca contar a ti — ves el botón solo porque eres Super Admin, para poder probar la pantalla)' : '(en consulta — el conteo lo hace esa persona, no tú)')}</div>
           </div>
           <span class="badge b-${s.estado}">${estadoTexto(s.estado)}</span>
         </div>
@@ -397,12 +400,12 @@ async function abrirConteo(sorteoId) {
     : [];
 
   const chipsHtml = sugeridos.slice(0, 15).map(p =>
-    `<span class="chip-sug" onclick="agregarProductoConteo('${sorteoId}','${p.id}')">${p.producto}</span>`
+    `<span class="chip-sug" onclick="agregarProductoConteo('${sorteoId}','${p.id}')">${esc(p.producto)}</span>`
   ).join('') || '<span style="font-size:11.5px;color:#999">Sin sugerencias automáticas para este grupo todavía — usa el buscador.</span>';
 
   const filasHtml = sesionConteo[sorteoId].map((f, i) => `
     <div class="fila-conteo">
-      <div class="fc-prod">${f.producto}</div>
+      <div class="fc-prod">${esc(f.producto)}</div>
       <span style="font-size:11.5px;color:#888">SAP: ${f.stock_sap ?? '—'}</span>
       <input class="fc-num" type="number" placeholder="Conteo físico" value="${f.conteo_fisico ?? ''}" onchange="actualizarConteo('${sorteoId}',${i},this.value)">
       <button class="btn-mini" onclick="guardarUnConteo('${sorteoId}',${i})">💾 Guardar</button>
@@ -411,7 +414,7 @@ async function abrirConteo(sorteoId) {
 
   document.getElementById(`conteo-${sorteoId}`).innerHTML = `
     <div class="card" style="margin-top:10px;background:var(--vlt)">
-      <div class="card-t">Sugeridos para "${grupos?.nombre || ''}"</div>
+      <div class="card-t">Sugeridos para "${esc(grupos?.nombre || '')}"</div>
       <div class="sugeridos">${chipsHtml}</div>
       <div class="field">
         <label>Buscar cualquier otro producto</label>
@@ -428,7 +431,7 @@ function buscarProductoConteo(sorteoId, texto) {
   if (!texto || texto.length < 2) { cont.innerHTML = ''; return; }
   const coincidencias = inventarioTodo.filter(p => (p.producto || '').toLowerCase().includes(texto.toLowerCase())).slice(0, 8);
   cont.innerHTML = coincidencias.map(p =>
-    `<span class="chip-sug" onclick="agregarProductoConteo('${sorteoId}','${p.id}')">${p.producto}</span>`
+    `<span class="chip-sug" onclick="agregarProductoConteo('${sorteoId}','${p.id}')">${esc(p.producto)}</span>`
   ).join('') || '<span style="font-size:11.5px;color:#999">Sin resultados.</span>';
 }
 
@@ -485,14 +488,14 @@ async function renderDescuadres() {
     ? descuadresHistorial.map(d => `
         <div class="desc-item">
           <div class="desc-top">
-            <div class="desc-prod">${d.producto}</div>
+            <div class="desc-prod">${esc(d.producto)}</div>
             <div style="display:flex;gap:6px">
               <span class="badge b-${d.tipo}">${d.tipo === 'sorpresa' ? 'Sorpresa' : 'Rutinario'}</span>
               <span class="badge b-${d.estado || 'abierto'}">${{ abierto: 'Abierto', resuelto: 'Resuelto', sin_diferencia: 'Sin diferencia' }[d.estado] || 'Abierto'}</span>
             </div>
           </div>
           <div class="desc-meta">${d.sede} · SAP: ${d.stock_sap ?? '—'} · Físico: ${d.conteo_fisico ?? '—'} · Diferencia: <b class="${(d.diferencia || 0) < 0 ? 'fc-dif neg' : 'fc-dif pos'}">${d.diferencia ?? '—'}</b> · ${fmtFecha(d.fecha)}</div>
-          ${d.estado === 'resuelto' ? `<div class="desc-meta" style="margin-top:4px">✅ Resuelto: ${d.resolucion || '(sin nota)'} — ${fmtFecha(d.fecha_resolucion)}</div>` : ''}
+          ${d.estado === 'resuelto' ? `<div class="desc-meta" style="margin-top:4px">✅ Resuelto: ${esc(d.resolucion || '(sin nota)')} — ${fmtFecha(d.fecha_resolucion)}</div>` : ''}
           ${d.estado === 'abierto' && puedeResolver ? `
             <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
               <input type="text" id="res-nota-${d.id}" placeholder="¿Qué pasó? (ej: se encontraron mal ubicadas)" style="flex:1;min-width:220px;border:1.5px solid #d6e2d9;border-radius:7px;padding:6px 8px;font-size:11.5px;font-family:inherit">

@@ -153,6 +153,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ── DATOS ─────────────────────────────────────────────────────────────────────
 const CULTIVOS  = ["Plátano","Banano","Palma","Cacao","Maracuyá","Arroz","Maíz","Yuca","Aguacate","Otro"];
@@ -177,7 +180,7 @@ function renderColabBar() {
   const el = document.getElementById("colab-bar");
   if (!el) return;
   el.innerHTML = colaboradora
-    ? `<span class="colab-lbl">Registrando como:</span><span class="session-badge">${colaboradora}</span>`
+    ? `<span class="colab-lbl">Registrando como:</span><span class="session-badge">${esc(colaboradora)}</span>`
     : `<span class="session-warn">⚠️ No se pudo identificar tu perfil — pídele a Carlos que te lo cree en el Panel de Accesos</span>`;
 }
 
@@ -339,7 +342,7 @@ function htmlLista() {
 
   const colabs = [...new Set(clientes.map(c=>c.colaboradora).filter(Boolean))];
   const optsColab = colabs.map(n =>
-    `<option value="${n}"${filtColab===n?" selected":""}>${n}</option>`
+    `<option value="${esc(n)}"${filtColab===n?" selected":""}>${esc(n)}</option>`
   ).join("");
 
   const cardsHtml = filtrados.length === 0
@@ -347,14 +350,14 @@ function htmlLista() {
     : filtrados.map(c => {
         const fecha = c.creado_en ? new Date(c.creado_en) : new Date(0);
         const fs = fecha.toLocaleDateString("es-CO",{day:"2-digit",month:"short",year:"numeric"});
-        const ubicacion = [c.municipio, c.vereda ? `Vereda ${c.vereda}` : ""].filter(Boolean).join(" · ");
+        const ubicacion = [esc(c.municipio), c.vereda ? `Vereda ${esc(c.vereda)}` : ""].filter(Boolean).join(" · ");
         const cat = categoriaEconomica(c.area_hectareas);
         const datos = [
           ubicacion ? `<span class="dato">📍 ${ubicacion}</span>` : "",
-          c.cultivo ? `<span class="dato">🌾 ${c.cultivo}</span>` : "",
+          c.cultivo ? `<span class="dato">🌾 ${esc(c.cultivo)}</span>` : "",
           (c.area_hectareas!=null) ? `<span class="dato">📐 ${c.area_hectareas} ha</span>` : "",
-          c.productos?.length ? `<span class="dato">🧪 ${c.productos.join(", ")}</span>` : "",
-          c.como_llego ? `<span class="dato">🗺 ${c.como_llego}</span>` : "",
+          c.productos?.length ? `<span class="dato">🧪 ${esc(c.productos.join(", "))}</span>` : "",
+          c.como_llego ? `<span class="dato">🗺 ${esc(c.como_llego)}</span>` : "",
         ].join("");
         const whaTag = c.whatsapp==="si" ? `<span class="wha-tag">WhatsApp ✓</span>` : "";
         const catTag = cat ? `<span class="cat-tag ${catClass(cat)}">${cat}</span>` : "";
@@ -362,22 +365,22 @@ function htmlLista() {
         return `
         <div class="card">
           <div class="card-top">
-            <div class="card-av">${(c.nombre||"?")[0].toUpperCase()}</div>
+            <div class="card-av">${esc((c.nombre||"?")[0].toUpperCase())}</div>
             <div class="card-inf">
-              <div class="card-nom">${c.nombre||"Sin nombre"} ${catTag}</div>
-              <div class="card-met">${c.telefono||"—"} ${whaTag}</div>
+              <div class="card-nom">${esc(c.nombre||"Sin nombre")} ${catTag}</div>
+              <div class="card-met">${esc(c.telefono||"—")} ${whaTag}</div>
             </div>
             <div class="card-dt">${fs}</div>
           </div>
           <div class="card-bod">${datos} ${consentTag}</div>
-          <div class="card-ft"><span class="colab-t">Por: ${c.colaboradora||"—"}</span></div>
+          <div class="card-ft"><span class="colab-t">Por: ${esc(c.colaboradora||"—")}</span></div>
         </div>`;
       }).join("");
 
   return `
   <div class="lista-wrap">
     <div class="fil-bar">
-      <input type="search" id="busq" placeholder="🔍 Buscar nombre o teléfono…" value="${busqueda}">
+      <input type="search" id="busq" placeholder="🔍 Buscar nombre o teléfono…" value="${esc(busqueda)}">
       <select id="fil-colab">
         <option value="todas">Todas las colaboradoras</option>
         ${optsColab}

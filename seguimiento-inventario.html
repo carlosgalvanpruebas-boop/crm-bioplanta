@@ -100,6 +100,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEDES = ['Chigorodó', 'Belén de Bajirá'];
 let miPerfil = null;
 let esSuperAdmin = false;
@@ -240,9 +243,9 @@ function renderDescartados() {
     ? descartados.map(d => `
         <div class="fila">
           <div class="f-info">
-            <div class="f-prod">${d.producto || d.codigo_sap}</div>
-            <div class="f-meta">${d.categoria || 'Sin categoría'} · Código ${d.codigo_sap}</div>
-            <div class="f-meta">Descartado por ${d.descartado_por_nombre || 'un usuario'} · ${fmtFecha(d.descartado_en)}${d.motivo ? ' · Motivo: ' + d.motivo : ''}</div>
+            <div class="f-prod">${esc(d.producto || d.codigo_sap)}</div>
+            <div class="f-meta">${esc(d.categoria || 'Sin categoría')} · Código ${d.codigo_sap}</div>
+            <div class="f-meta">Descartado por ${esc(d.descartado_por_nombre || 'un usuario')} · ${fmtFecha(d.descartado_en)}${esc(d.motivo ? ' · Motivo: ' + d.motivo : '')}</div>
           </div>
           <div class="f-datos">
             <button class="btn-mini" onclick="restaurarProducto('${d.codigo_sap}')">↩️ Restaurar a la lista</button>
@@ -282,12 +285,12 @@ function render() {
         return `
           <div class="fila">
             <div class="f-info">
-              <div class="f-prod">${p.producto || '(sin nombre)'}</div>
-              <div class="f-meta">${p.categoria || 'Sin categoría'} · ${p.proveedor || 'Sin proveedor'} · Actualizado: ${fmtFecha(p.actualizado_en)}</div>
+              <div class="f-prod">${esc(p.producto || '(sin nombre)')}</div>
+              <div class="f-meta">${esc(p.categoria || 'Sin categoría')} · ${esc(p.proveedor || 'Sin proveedor')} · Actualizado: ${fmtFecha(p.actualizado_en)}</div>
               <div class="f-sedes">${sedesHtml}</div>
             </div>
             <div class="f-datos">
-              <div class="f-num"><b>${fmtNum(p.cantidad)}</b><span>total · ${p.unidad || 'unid.'}</span></div>
+              <div class="f-num"><b>${fmtNum(p.cantidad)}</b><span>total · ${esc(p.unidad || 'unid.')}</span></div>
               <div class="f-num"><b>${p.stock_minimo_sugerido !== null && p.stock_minimo_sugerido !== undefined ? fmtNum(p.stock_minimo_sugerido) : '—'}</b><span>mínimo</span></div>
               <div class="f-num"><b>${p.stock_maximo_sugerido !== null && p.stock_maximo_sugerido !== undefined ? fmtNum(p.stock_maximo_sugerido) : '—'}</b><span>máximo</span></div>
               ${badgeEstado(estado)}
@@ -315,7 +318,7 @@ function render() {
       <button class="filtro-chip ${filtroEstado === 'bajo' ? 'act' : ''}" onclick="filtroEstado='bajo'; render()">Stock bajo</button>
       <button class="filtro-chip ${filtroEstado === 'agotado' ? 'act' : ''}" onclick="filtroEstado='agotado'; render()">Agotados</button>
       <button class="filtro-chip ${filtroEstado === 'sobre' ? 'act' : ''}" onclick="filtroEstado='sobre'; render()">Sobre stock</button>
-      <input type="text" placeholder="Buscar producto..." value="${filtroTexto}" oninput="filtroTexto=this.value; render()">
+      <input type="text" placeholder="Buscar producto..." value="${esc(filtroTexto)}" oninput="filtroTexto=this.value; render()">
     </div>
     <div class="card">${filasHtml}</div>
   `;

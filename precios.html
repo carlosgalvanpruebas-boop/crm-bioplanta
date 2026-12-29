@@ -97,6 +97,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const SEDES = ['Chigorodó', 'Belén de Bajirá'];
 
@@ -132,10 +135,10 @@ function render() {
       ${SEDES.map(s => `<button class="sede-btn ${s === sedeActiva ? 'activa' : ''}" data-sede="${s}">📍 ${s}</button>`).join('')}
     </div>
     <div class="filtros">
-      <input type="text" id="f-busqueda" placeholder="🔎 Buscar producto..." value="${busqueda}">
+      <input type="text" id="f-busqueda" placeholder="🔎 Buscar producto..." value="${esc(busqueda)}">
       <select id="f-categoria">
         <option value="">Todas las categorías</option>
-        ${categorias.map(c => `<option value="${c}" ${c === categoriaActiva ? 'selected' : ''}>${c}</option>`).join('')}
+        ${categorias.map(c => `<option value="${esc(c)}" ${c === categoriaActiva ? 'selected' : ''}>${esc(c)}</option>`).join('')}
       </select>
     </div>
     <div class="contador">${filtrados.length} producto${filtrados.length === 1 ? '' : 's'} en ${sedeActiva}</div>
@@ -152,7 +155,7 @@ function render() {
         <tbody>
           ${filtrados.map(p => `
             <tr>
-              <td class="nom">${p.producto}</td>
+              <td class="nom">${esc(p.producto)}</td>
               <td class="precio">${p.precio ? fmtMoneda(p.precio) : '<span style="font-weight:600;font-size:12px;color:#6b6b60">Consúltalo en la tienda</span>'}</td>
               <td class="stock"><span class="stock-si">${Number(p.stock).toLocaleString('es-CO')} und.</span></td>
             </tr>

@@ -122,6 +122,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const DENOMS_BILLETES = [100000, 50000, 20000, 10000, 5000, 2000];
 const DENOMS_MONEDAS = [1000, 500, 200, 100];
@@ -140,7 +143,7 @@ function fmt(n) {
 
 function renderColabBar() {
   document.getElementById('colab-bar').innerHTML =
-    `Sesión: <span class="session-badge">${miNombre}</span>`;
+    `Sesión: <span class="session-badge">${esc(miNombre)}</span>`;
 }
 
 function setActiveBtn() {
@@ -336,8 +339,8 @@ async function renderHistorico() {
             <span>Total: <b>${fmt(totalEfectivo)}</b></span>
             <span>Base: <b>${fmt(c.base)}</b></span>
           </div>
-          ${c.observacion ? `<div class="rowcard-obs">${c.observacion}</div>` : ''}
-          <div class="rowcard-foot">Registrado por: ${c.perfiles ? c.perfiles.nombre : '—'}</div>
+          ${c.observacion ? `<div class="rowcard-obs">${esc(c.observacion)}</div>` : ''}
+          <div class="rowcard-foot">Registrado por: ${esc(c.perfiles ? c.perfiles.nombre : '—')}</div>
         </div>`;
       }).join('');
 

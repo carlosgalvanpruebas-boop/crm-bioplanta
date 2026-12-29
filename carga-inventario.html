@@ -115,6 +115,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const SEDES = ['Chigorodó', 'Belén de Bajirá'];
 
@@ -511,9 +514,9 @@ function render() {
       <div style="font-size:12px;color:#777;margin-bottom:6px">Marca los que NO son de Agrotienda (ej. de otro negocio que comparte el mismo SAP) — quedan excluidos de esta carga y de las siguientes, no hay que repetirlo cada día.</div>
       ${prefijosOrdenados.map(p => `
         <div class="grp-row">
-          <input type="checkbox" data-prefijo="${p}" ${checkboxExcluir.has(p) ? 'checked' : ''} ${puedeAdministrarExcluidos ? '' : 'disabled'}>
-          <span class="grp-cod">${p}</span>
-          <span class="grp-nom">${resumen[p].categoria || '(sin categoría)'} — ej. "${resumen[p].ejemplo}"</span>
+          <input type="checkbox" data-prefijo="${esc(p)}" ${checkboxExcluir.has(p) ? 'checked' : ''} ${puedeAdministrarExcluidos ? '' : 'disabled'}>
+          <span class="grp-cod">${esc(p)}</span>
+          <span class="grp-nom">${esc(resumen[p].categoria || '(sin categoría)')} — ej. "${esc(resumen[p].ejemplo)}"</span>
           <span class="grp-cnt">${resumen[p].count} art.</span>
           ${checkboxExcluir.has(p) ? '<span class="tag-excl">Excluido</span>' : ''}
         </div>
@@ -524,7 +527,7 @@ function render() {
       <h3>3. Vista previa de lo que se va a cargar (${filasIncluidas.length} artículos × sede)</h3>
       ${duplicados ? `<div class="msg aviso-dup">⚠️ ${duplicados} productos aparecieron repetidos (mismo código y misma sede) dentro de los archivos cargados — se sumó su cantidad automáticamente. Si esto no es lo que esperabas (por ejemplo, subiste el mismo archivo en las dos casillas por error), usa "🗑 Quitar" arriba y vuelve a intentar.</div>` : ''}
       <table>
-        <thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+        <thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
         <tbody>
           ${preview.map(f => `<tr>${cols.map(c => `<td>${f[c] ?? '—'}</td>`).join('')}</tr>`).join('')}
         </tbody>
@@ -559,9 +562,9 @@ function renderExcluidos() {
   if (!lista.length) { el.innerHTML = '<div style="color:#999;font-size:12px">Ningún grupo excluido todavía.</div>'; return; }
   el.innerHTML = lista.map(x => `
     <div class="grp-row">
-      <span class="grp-cod">${x.prefijo}</span>
-      <span class="grp-nom">${x.motivo || '—'}</span>
-      ${puedeAdministrarExcluidos ? `<button class="btn-x" data-quitar="${x.prefijo}" title="Quitar de excluidos">🗑</button>` : ''}
+      <span class="grp-cod">${esc(x.prefijo)}</span>
+      <span class="grp-nom">${esc(x.motivo || '—')}</span>
+      ${puedeAdministrarExcluidos ? `<button class="btn-x" data-quitar="${esc(x.prefijo)}" title="Quitar de excluidos">🗑</button>` : ''}
     </div>
   `).join('');
   if (puedeAdministrarExcluidos) {
@@ -686,7 +689,7 @@ function bind() {
         await cargarNegativosCRM();
       }
     } catch (e) {
-      mensajeResultado = `<div class="msg err">❌ Error de red: ${e.message}</div>`;
+      mensajeResultado = `<div class="msg err">❌ Error de red: ${esc(e.message)}</div>`;
     }
     render();
     cargarHistorial();
@@ -707,7 +710,7 @@ async function cargarHistorial() {
   el.innerHTML = data.map(l => `
     <div class="hist-row">
       <span>${fmtFechaHora(l.fecha)}</span>
-      <span style="flex:1;padding:0 10px">${l.mensaje || '—'}</span>
+      <span style="flex:1;padding:0 10px">${esc(l.mensaje || '—')}</span>
       <span class="hist-estado ${l.status === 'ok' ? 'hist-ok' : 'hist-error'}">${l.status}</span>
     </div>
   `).join('');

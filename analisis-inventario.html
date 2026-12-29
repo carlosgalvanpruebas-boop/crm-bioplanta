@@ -112,6 +112,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const SEDES = ['Chigorodó', 'Belén de Bajirá'];
 // Fase 40 (20-sep): cuánto debe durar el stock antes de que llegue el
@@ -254,12 +257,12 @@ function render() {
         return `
           <div class="fila">
             <div class="f-info">
-              <div class="f-prod">${p.producto || '(sin nombre)'}</div>
-              <div class="f-meta">${p.categoria || 'Sin categoría'} · Actualizado: ${fmtFecha(p.actualizado_en)} · Valor: ${fmtMoneda(p.valorTotal)}</div>
+              <div class="f-prod">${esc(p.producto || '(sin nombre)')}</div>
+              <div class="f-meta">${esc(p.categoria || 'Sin categoría')} · Actualizado: ${fmtFecha(p.actualizado_en)} · Valor: ${fmtMoneda(p.valorTotal)}</div>
               <div class="f-sedes">📍 ${desgloseSedes}</div>
             </div>
             <div class="f-datos">
-              <div class="f-num"><b>${fmtNum(p.cantidad)}</b><span>${p.unidad || 'unid.'} (total)</span></div>
+              <div class="f-num"><b>${fmtNum(p.cantidad)}</b><span>${esc(p.unidad || 'unid.')} (total)</span></div>
               <div class="f-num"><b>${fmtNum(p.ventas30)}</b><span>venta 30d</span></div>
               <div class="f-num"><b>${p.coberturaDias !== null ? fmtNum(p.coberturaDias) + 'd' : '—'}</b><span>cobertura</span></div>
               <div class="f-num"><b>${p.rotacionMensual !== null ? fmtNum(p.rotacionMensual) + 'x' : '—'}</b><span>rotación/mes</span></div>
@@ -297,7 +300,7 @@ function render() {
       <button class="filtro-chip ${filtroEstado === 'proximo' ? 'act' : ''}" onclick="filtroEstado='proximo'; render()">Próximos a agotarse</button>
       <button class="filtro-chip ${filtroEstado === 'sobre' ? 'act' : ''}" onclick="filtroEstado='sobre'; render()">Sobre stock</button>
       <button class="filtro-chip ${filtroNecesitaCompra ? 'act' : ''}" onclick="filtroNecesitaCompra=!filtroNecesitaCompra; render()">🛒 Necesita compra</button>
-      <input type="text" placeholder="Buscar producto..." value="${filtroTexto}" oninput="filtroTexto=this.value; render()">
+      <input type="text" placeholder="Buscar producto..." value="${esc(filtroTexto)}" oninput="filtroTexto=this.value; render()">
     </div>
     <div class="card">${filasHtml}</div>
   `;

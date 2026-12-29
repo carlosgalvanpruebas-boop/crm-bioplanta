@@ -83,7 +83,7 @@ a:focus-visible,button:focus-visible,.btn-h:focus-visible,.btn-exp:focus-visible
     </div>
   </div>
   <div class="hdr-r">
-    <a class="btn-h" href="hub.html">← Hub</a>
+    <a class="btn-h" href="seguimiento-clientes.html">← Volver</a>
   </div>
 </div>
 
@@ -95,6 +95,9 @@ a:focus-visible,button:focus-visible,.btn-h:focus-visible,.btn-exp:focus-visible
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Los textos que escriben las personas se limpian antes de pintarlos: así un
+// nombre con código no se ejecuta en la pantalla de quien lo abre.
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Categorías de inventario (de los 22 grupos reales de SAP, ver
 // esquema-supabase.md) que cuentan como "fertilizante/insumo
@@ -244,15 +247,15 @@ function render() {
     <div class="card-cliente">
       <div class="cc-top">
         <div>
-          <div class="cc-nom">${c.cliente}</div>
+          <div class="cc-nom">${esc(c.cliente)}</div>
           <div class="cc-meta">${c.sede} · ${c.items.length} producto${c.items.length === 1 ? '' : 's'} en alerta</div>
         </div>
       </div>
       ${c.items.map(a => `
         <div class="prod-row">
           <div>
-            <div class="pr-nom">${a.producto || a.codigo_sap}</div>
-            <div class="pr-cat">${a.categoria} · ${a.codigo_sap}</div>
+            <div class="pr-nom">${esc(a.producto || a.codigo_sap)}</div>
+            <div class="pr-cat">${esc(a.categoria)} · ${a.codigo_sap}</div>
           </div>
           <div class="pr-datos">
             <span class="dato">Compraba cada ~${fmtDias(a.promedioDias)}</span>
@@ -289,7 +292,7 @@ function render() {
         <option value="2" ${minComprasSel===2?'selected':''}>Desde 2 compras previas</option>
         <option value="3" ${minComprasSel===3?'selected':''}>Desde 3 compras previas (más confiable)</option>
       </select>
-      <input type="text" placeholder="Buscar cliente..." value="${textoBusqueda}" oninput="textoBusqueda=this.value; render()">
+      <input type="text" placeholder="Buscar cliente..." value="${esc(textoBusqueda)}" oninput="textoBusqueda=this.value; render()">
       <button class="btn-exp" onclick="exportarCSV(aplicarFiltros())">⬇️ Exportar CSV</button>
     </div>
     ${clientesHtml}

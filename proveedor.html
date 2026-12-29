@@ -81,11 +81,11 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   <div class="form-box">
     <div class="field">
       <label>Nombre de la empresa / proveedor *</label>
-      <input type="text" id="f-nombre" placeholder="Ej. Agroinsumos del Urabá S.A.S." autocomplete="off">
+      <input type="text" id="f-nombre" maxlength="150" placeholder="Ej. Agroinsumos del Urabá S.A.S." autocomplete="off">
     </div>
     <div class="field">
       <label>Producto o servicio cotizado *</label>
-      <input type="text" id="f-producto" placeholder="Ej. Fertilizante triple 15 x bulto 50kg" autocomplete="off">
+      <input type="text" id="f-producto" maxlength="200" placeholder="Ej. Fertilizante triple 15 x bulto 50kg" autocomplete="off">
     </div>
     <div class="field">
       <label>Sede a la que aplica</label>
@@ -106,8 +106,10 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
     </div>
     <div class="field">
       <label>Observación (opcional)</label>
-      <textarea id="f-obs" rows="2" placeholder="Condiciones de pago, tiempo de entrega, etc."></textarea>
+      <textarea id="f-obs" maxlength="1000" rows="2" placeholder="Condiciones de pago, tiempo de entrega, etc."></textarea>
     </div>
+    <!-- Campo trampa: una persona no lo ve; los programas de spam lo llenan. -->
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label>No llenar <input type="text" id="f-web" tabindex="-1" autocomplete="off"></label></div>
     <button class="btn-save" id="btn-guardar">Enviar cotización</button>
     <div class="msg" id="msg"></div>
   </div>
@@ -119,6 +121,12 @@ const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const BUCKET = 'cotizaciones-proveedor';
 const MAX_MB = 10;
+const TIPOS = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+const abiertaEn = Date.now();
 
 function showMsg(txt, tipo) {
   const el = document.getElementById('msg');
@@ -139,17 +147,23 @@ document.getElementById('btn-guardar').addEventListener('click', async () => {
   if (!archivo)   { showMsg('⚠️ Debes adjuntar el archivo de la cotización', 'err'); return; }
   if (archivo.size > MAX_MB * 1024 * 1024) { showMsg(`⚠️ El archivo supera los ${MAX_MB} MB`, 'err'); return; }
 
+  const ext = (archivo.name.split('.').pop() || '').toLowerCase();
+  if (!TIPOS[ext]) { showMsg('⚠️ El archivo debe ser PDF, imagen (JPG o PNG), Excel o Word', 'err'); return; }
+  if (archivo.size === 0) { showMsg('⚠️ El archivo está vacío', 'err'); return; }
+  if (valorVal && !(Number(valorVal) >= 0)) { showMsg('⚠️ El valor cotizado no es válido', 'err'); return; }
+  // Trampa llena o formulario enviado en menos de 3 segundos: es un programa.
+  if (document.getElementById('f-web').value || Date.now() - abiertaEn < 3000) { showMsg('⚠️ No se pudo enviar. Espera unos segundos e intenta de nuevo.', 'err'); return; }
+
   const btn = document.getElementById('btn-guardar');
   btn.disabled = true;
   btn.textContent = 'Enviando...';
 
   try {
-    const ext = archivo.name.split('.').pop();
     const ruta = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
 
-    const { error: errSubida } = await sb.storage.from(BUCKET).upload(ruta, archivo);
+    const { error: errSubida } = await sb.storage.from(BUCKET).upload(ruta, archivo, { contentType: TIPOS[ext] });
     if (errSubida) {
-      throw new Error('No se pudo subir el archivo. Es posible que el bucket de almacenamiento "cotizaciones-proveedor" todavía no exista — avísale a Carlos.');
+      throw new Error('No se pudo subir el archivo. Si acabas de enviar varias cotizaciones, espera una hora; si no, comunícate con la tienda.');
     }
 
     const { data: pub } = sb.storage.from(BUCKET).getPublicUrl(ruta);

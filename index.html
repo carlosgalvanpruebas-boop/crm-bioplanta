@@ -6,80 +6,27 @@
 <title>Agrotienda Bioplanta · CRM</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--beige-lt:#f4e9d9;--vino:#984745;--vino-lt:#f3e9e9}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(160deg,var(--v1),var(--v2) 60%);color:var(--texto);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
-.brandbox{text-align:center;color:#fff;margin-bottom:36px}
-.logo-ico{font-size:44px}
-.brand{font-size:24px;font-weight:800;margin-top:6px}
-.slogan{font-size:13px;opacity:.85;margin-top:4px;font-style:italic}
-.cards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;max-width:900px}
-.card{background:var(--vbg);border-radius:18px;padding:28px 26px;width:230px;text-align:center;cursor:pointer;transition:transform .15s, box-shadow .15s;text-decoration:none;color:var(--texto);box-shadow:0 4px 16px rgba(0,0,0,.15)}
-.card:hover{transform:translateY(-4px);box-shadow:0 8px 22px rgba(0,0,0,.22)}
-.card-ico{font-size:38px;margin-bottom:12px}
-.card-t{font-size:16px;font-weight:800;color:var(--v1)}
-.card-s{font-size:12px;color:#5a6e5e;margin-top:6px;line-height:1.4}
-.foot{margin-top:40px;color:#fff;opacity:.6;font-size:11px;text-align:center}
-
-/* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-:root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
-html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
-button,input,select,textarea{font-family:inherit}
-h1,h2,h3{font-weight:800;letter-spacing:-.015em;line-height:1.2;color:var(--v1)}
-body,p,td,th,li,label{line-height:1.5}
-.brand,.sec-t{font-weight:700;letter-spacing:-.005em}
-.brand-sub,.slogan{color:var(--v2);font-weight:500}
-.card,.ind,.grp,.box,.form-box,.rowcard,.col,.card-t,.search-box,.pend-header,.pend-card,.intro,.tabla-wrap,.stat-box,.bloqueo{border-radius:14px;border:1px solid #e6e1d6;box-shadow:0 2px 10px rgba(37,40,31,.06)}
-button,.btn,.btn-out,.btn-ms,.btn-save,.btn-h-act,.btn-exportar,input,select,textarea{border-radius:10px}
-.btn,.btn-save,.btn-h-act,.btn-exportar{font-weight:600;letter-spacing:.01em;transition:transform .12s,box-shadow .12s,background .12s,filter .12s}
-.btn:hover,.btn-save:hover,.btn-h-act:hover,.btn-exportar:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(37,40,31,.16);filter:brightness(1.05)}
-.btn-out{font-weight:600;border-width:1.5px}
-a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--v2);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition-duration:.001ms!important;animation-duration:.001ms!important}}
-.brand-logo{height:42px;width:auto;display:block}
-.brand-logo-lg{height:60px;width:auto;display:block}
-
-@media (max-width:640px){
-  .wrap{padding:14px 12px 48px}
-  .header{padding:13px 14px}
-  .brand{font-size:14px}
-  .card,.ind{padding:16px 14px;overflow-x:auto}
-  table{font-size:11.5px}
-  th,td{padding:7px 7px}
-}
-
-/* Fase 36d: fondo solido verde corporativo (color oficial) y logo en blanco para contraste */
-body{background:var(--v2)}
-.card{background:#fff}
-.brandbox .slogan{color:#fff;opacity:.92}
+a:focus-visible{outline:3px solid;outline-offset:3px}
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
-<body>
+<body class="acceso">
 
-<div class="brandbox">
-  <img src="img/logo-bioplanta-blanco.png" alt="Agrotienda Bioplanta" class="brand-logo-lg" style="margin:0 auto 10px">
-  <div class="slogan">Contigo, desde la semilla hasta la cosecha</div>
+<div class="marca">
+  <img src="img/logo-bioplanta-arena.png" alt="Agrotienda Bioplanta" width="906" height="228">
+  <p>Contigo, desde la semilla hasta la cosecha</p>
 </div>
 
-<div class="cards">
-  <a class="card" href="login.html">
-    <div class="card-ico">👥</div>
-    <div class="card-t">Equipo Agrotienda</div>
-    <div class="card-s">Ingresa con tu usuario y contraseña para ver tus módulos</div>
-  </a>
-  <a class="card" href="precios.html">
-    <div class="card-ico">🏷️</div>
-    <div class="card-t">Listado de precios</div>
-    <div class="card-s">Consulta precios y disponibilidad, sin necesidad de cuenta</div>
-  </a>
-  <a class="card" href="proveedor.html">
-    <div class="card-ico">📎</div>
-    <div class="card-t">Proveedor</div>
-    <div class="card-s">Adjunta tu cotización directamente, sin necesidad de cuenta</div>
-  </a>
-</div>
-
-<div class="foot">Chigorodó · Belén de Bajirá<br><a href="politica-datos.html" style="color:inherit">Política de tratamiento de datos</a></div>
+<main class="panel">
+  <nav class="accesos" aria-label="Accesos">
+    <a class="acc" href="login.html"><span class="cir"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4"></path></svg></span><span><b>Equipo Agrotienda</b><small>Entra con tu usuario</small></span></a>
+    <a class="acc" href="precios.html"><span class="cir"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"></path><circle cx="8" cy="8" r="1.500"></circle></svg></span><span><b>Lista de precios</b><small>Precios y disponibilidad</small></span></a>
+    <a class="acc" href="proveedor.html"><span class="cir vino"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"></path><circle cx="6.500" cy="18" r="2"></circle><circle cx="17.500" cy="18" r="2"></circle></svg></span><span><b>Proveedor</b><small>Adjunta tu cotización</small></span></a>
+  </nav>
+  <div class="pie">Chigorodó y Belén de Bajirá<br><a href="politica-datos.html">Política de tratamiento de datos</a></div>
+</main>
 
 </body>
 </html>

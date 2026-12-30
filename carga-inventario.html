@@ -18,13 +18,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .btn-h{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:7px 16px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;text-decoration:none}
 
 .wrap{max-width:900px;margin:0 auto;padding:18px 18px 60px}
-.loading{text-align:center;padding:80px;color:#888}
+.loading{text-align:center;padding:80px;color:#5c6163}
 
 .aviso{background:var(--beige);color:var(--v1);border-radius:10px;padding:12px 16px;font-size:12.5px;margin-bottom:16px;line-height:1.5}
 .card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:18px}
 .card h3{font-size:14px;color:var(--v1);margin-bottom:10px}
 
-.drop{border:2px dashed #b7d0bb;border-radius:12px;padding:20px;text-align:center;color:#777;font-size:13px}
+.drop{border:2px dashed #b7d0bb;border-radius:12px;padding:20px;text-align:center;color:#5c6163;font-size:13px}
 .drop b{color:var(--v1)}
 input[type=file]{margin-top:12px;max-width:100%}
 .btn{background:var(--v2);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
@@ -55,7 +55,7 @@ th{color:var(--v2);font-size:11px;text-transform:uppercase}
 .grp-row:last-child{border-bottom:none}
 .grp-cod{font-weight:800;color:var(--v1);min-width:90px}
 .grp-nom{flex:1;color:#555}
-.grp-cnt{color:#999;font-size:11px;min-width:70px;text-align:right}
+.grp-cnt{color:#5c6163;font-size:11px;min-width:70px;text-align:right}
 .tag-excl{font-size:10px;font-weight:700;padding:2px 8px;border-radius:8px;background:#fde3e2;color:var(--vino);margin-left:6px}
 .mini-form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .mini-form input{border:1.5px solid #d6e2d9;border-radius:8px;padding:7px 10px;font-size:12.5px;font-family:inherit}
@@ -66,7 +66,6 @@ th{color:var(--v2);font-size:11px;text-transform:uppercase}
 .slot .cargado{margin-top:8px;font-size:12px;color:var(--v2);font-weight:700}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -93,6 +92,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 
@@ -433,14 +435,14 @@ function tarjetaNegativos(filasArchivo) {
   const lista = listaNegativos(filasArchivo);
   const conArchivo = filasArchivo.length > 0;
   if (!lista.length) {
-    if (errorNegativos) return `<div class="card" id="alerta-negativos"><h3>Existencias en negativo</h3><div style="font-size:12px;color:#777">No se pudo revisar el inventario guardado. Recarga la página para intentarlo de nuevo.</div></div>`;
+    if (errorNegativos) return `<div class="card" id="alerta-negativos"><h3>Existencias en negativo</h3><div style="font-size:12px;color:#5c6163">No se pudo revisar el inventario guardado. Recarga la página para intentarlo de nuevo.</div></div>`;
     return `<div class="card" id="alerta-negativos"><h3>Existencias en negativo</h3><div class="msg ok">✅ No hay artículos en negativo.</div></div>`;
   }
   const nuevos = lista.filter(n => n.esNuevo).length;
   return `
     <div class="card" id="alerta-negativos" style="border-left:4px solid var(--vino)">
       <h3>⚠️ ${lista.length} ${lista.length === 1 ? 'artículo' : 'artículos'} en negativo${nuevos ? ` (${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'})` : ''}</h3>
-      <div style="font-size:12px;color:#777">
+      <div style="font-size:12px;color:#5c6163">
         ${conArchivo ? 'Así quedaría el inventario con lo que vas a cargar. Puedes confirmar la carga: esto es solo un aviso.' : 'Según el último inventario cargado.'}
         Se corrigen en SAP, después de contar en las dos sedes.
       </div>
@@ -490,7 +492,7 @@ function render() {
     </div>
     <div class="card">
       <h3>1. Selecciona los archivos por sede</h3>
-      <div style="font-size:12px;color:#777;margin-bottom:10px">
+      <div style="font-size:12px;color:#5c6163;margin-bottom:10px">
         Cada sede tiene su propio inventario. Puedes subir el archivo de cada una en su casilla (si hoy solo tienes lista una sede, sube solo esa — la otra no se toca). Si un mismo archivo ya trae las dos sedes, súbelo en cualquiera de las dos casillas: si trae una columna de "Nombre de almacén" (como el reporte completo de SAP), o si tiene una hoja llamada "Chigorodó" y otra "Belén de Bajirá" (o similar), el sistema reconoce la sede real de cada fila automáticamente.
       </div>
       <div class="slots">
@@ -506,15 +508,15 @@ function render() {
           </div>
         `).join('')}
       </div>
-      ${descartadosAlmacen ? `<div style="font-size:11.5px;color:#999;margin-top:10px">ℹ️ ${descartadosAlmacen} filas se descartaron por pertenecer a un almacén que no es Chigorodó ni Belén de Bajirá (planta, viveros, semillas, etc.).</div>` : ''}
-      ${descartadosGrupo ? `<div style="font-size:11.5px;color:#999;margin-top:6px">ℹ️ ${descartadosGrupo} filas se descartaron por pertenecer a un grupo que no es de los 16 confirmados como inventario real de la agrotienda.</div>` : ''}
+      ${descartadosAlmacen ? `<div style="font-size:11.5px;color:#5c6163;margin-top:10px">ℹ️ ${descartadosAlmacen} filas se descartaron por pertenecer a un almacén que no es Chigorodó ni Belén de Bajirá (planta, viveros, semillas, etc.).</div>` : ''}
+      ${descartadosGrupo ? `<div style="font-size:11.5px;color:#5c6163;margin-top:6px">ℹ️ ${descartadosGrupo} filas se descartaron por pertenecer a un grupo que no es de los 16 confirmados como inventario real de la agrotienda.</div>` : ''}
       ${mensajeResultado}
     </div>
     ${tarjetaNegativos(filasIncluidas)}
     ${combinadas.length ? `
     <div class="card">
       <h3>2. Grupos detectados en los archivos (${combinadas.length} filas)</h3>
-      <div style="font-size:12px;color:#777;margin-bottom:6px">Marca los que NO son de Agrotienda (ej. de otro negocio que comparte el mismo SAP) — quedan excluidos de esta carga y de las siguientes, no hay que repetirlo cada día.</div>
+      <div style="font-size:12px;color:#5c6163;margin-bottom:6px">Marca los que NO son de Agrotienda (ej. de otro negocio que comparte el mismo SAP) — quedan excluidos de esta carga y de las siguientes, no hay que repetirlo cada día.</div>
       ${prefijosOrdenados.map(p => `
         <div class="grp-row">
           <input type="checkbox" data-prefijo="${esc(p)}" ${checkboxExcluir.has(p) ? 'checked' : ''} ${puedeAdministrarExcluidos ? '' : 'disabled'}>
@@ -524,7 +526,7 @@ function render() {
           ${checkboxExcluir.has(p) ? '<span class="tag-excl">Excluido</span>' : ''}
         </div>
       `).join('')}
-      ${!puedeAdministrarExcluidos ? '<div style="font-size:11px;color:#999;margin-top:8px">Solo Carlos, Diego o Alejandra pueden cambiar qué grupos se excluyen.</div>' : ''}
+      ${!puedeAdministrarExcluidos ? '<div style="font-size:11px;color:#5c6163;margin-top:8px">Solo Carlos, Diego o Alejandra pueden cambiar qué grupos se excluyen.</div>' : ''}
     </div>
     <div class="card">
       <h3>3. Vista previa de lo que se va a cargar (${filasIncluidas.length} artículos × sede)</h3>
@@ -562,7 +564,7 @@ function renderExcluidos() {
   const el = document.getElementById('lista-excluidos');
   if (!el) return;
   const lista = [...excluidos.values()];
-  if (!lista.length) { el.innerHTML = '<div style="color:#999;font-size:12px">Ningún grupo excluido todavía.</div>'; return; }
+  if (!lista.length) { el.innerHTML = '<div style="color:#5c6163;font-size:12px">Ningún grupo excluido todavía.</div>'; return; }
   el.innerHTML = lista.map(x => `
     <div class="grp-row">
       <span class="grp-cod">${esc(x.prefijo)}</span>
@@ -708,8 +710,8 @@ async function cargarHistorial() {
   const el = document.getElementById('historial');
   if (!el) return;
   const { data, error } = await sb.from('sync_log').select('*').eq('modulo', 'inventario').order('fecha', { ascending: false }).limit(10);
-  if (error) { el.innerHTML = `<div style="color:#999;font-size:12px">No se pudo cargar el historial.</div>`; return; }
-  if (!data || !data.length) { el.innerHTML = `<div style="color:#999;font-size:12px">Todavía no hay cargas registradas.</div>`; return; }
+  if (error) { el.innerHTML = `<div style="color:#5c6163;font-size:12px">No se pudo cargar el historial.</div>`; return; }
+  if (!data || !data.length) { el.innerHTML = `<div style="color:#5c6163;font-size:12px">Todavía no hay cargas registradas.</div>`; return; }
   el.innerHTML = data.map(l => `
     <div class="hist-row">
       <span>${fmtFechaHora(l.fecha)}</span>

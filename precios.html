@@ -17,7 +17,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--vbg);color:var
 .back{color:#fff;text-decoration:none;font-size:12px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:7px 16px;border-radius:20px}
 
 .wrap{max-width:900px;margin:0 auto;padding:18px 18px 60px}
-.loading{text-align:center;padding:80px;color:#888}
+.loading{text-align:center;padding:80px;color:#5c6163}
 .aviso{background:var(--beige);color:var(--v1);border-radius:10px;padding:10px 16px;font-size:12px;margin-bottom:16px;line-height:1.5}
 
 .sedes{display:flex;gap:8px;margin-bottom:16px}
@@ -28,7 +28,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--vbg);color:var
 .filtros input,.filtros select{border:1.5px solid #d6e2d9;border-radius:10px;padding:9px 12px;font-size:13px;font-family:inherit;background:#fff}
 .filtros input{flex:1;min-width:180px}
 
-.contador{font-size:12px;color:#777;margin-bottom:10px}
+.contador{font-size:12px;color:#5c6163;margin-bottom:10px}
 
 .tabla-wrap{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -42,10 +42,9 @@ td.stock,th.stock{text-align:right;white-space:nowrap}
 .stock-si{color:#256d3b;font-weight:700;font-size:12px}
 .stock-no{color:var(--vino);font-weight:700;font-size:12px}
 
-.vacio{text-align:center;color:#999;padding:50px;font-size:13px}
+.vacio{text-align:center;color:#5c6163;padding:50px;font-size:13px}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -75,8 +74,11 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 }
 .brand-sub{color:rgba(255,255,255,.9)}
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
-<body>
+<body class="publica">
 
 <div class="header">
   <div class="hdr-l">

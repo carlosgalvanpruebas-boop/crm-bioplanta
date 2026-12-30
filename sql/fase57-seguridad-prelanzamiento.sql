@@ -28,7 +28,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 create or replace function public.ve_sede(s text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from perfiles where id = auth.uid() and activo and (s is null or sede = 'Ambas' or sede = s));
+  select exists (select 1 from perfiles where id = auth.uid() and activo and (s is null or s = 'Ambas' or sede = 'Ambas' or sede = s));
 $$;
 revoke all on function public.puede(int, text[]), public.administra_datos(), public.es_admin_activo(), public.ve_sede(text) from public, anon;
 grant execute on function public.puede(int, text[]), public.administra_datos(), public.es_admin_activo(), public.ve_sede(text) to authenticated;

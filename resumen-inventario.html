@@ -21,12 +21,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .btn-nav.act{background:var(--v2);color:#fff;border-color:var(--v2)}
 
 .wrap{max-width:1000px;margin:0 auto;padding:18px 18px 60px}
-.loading{text-align:center;padding:80px;color:#888}
+.loading{text-align:center;padding:80px;color:#5c6163}
 .aviso{background:var(--beige);color:var(--v1);border-radius:10px;padding:12px 16px;font-size:12.5px;margin-bottom:16px;line-height:1.5}
 
 .card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:16px}
 .card-t{font-size:14.5px;font-weight:800;color:var(--v1);margin-bottom:4px}
-.card-sub{font-size:12px;color:#777;margin-bottom:14px}
+.card-sub{font-size:12px;color:#5c6163;margin-bottom:14px}
 .card.mio{border:2px solid var(--v2)}
 
 .badge{font-size:10.5px;font-weight:700;padding:3px 10px;border-radius:10px;white-space:nowrap}
@@ -37,11 +37,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .b-sorpresa{background:#fde3e2;color:var(--vino)}
 .b-abierto{background:#fde3e2;color:var(--vino)}
 .b-resuelto{background:#e6f4ea;color:#256d3b}
-.b-sin_diferencia{background:#eee;color:#999}
+.b-sin_diferencia{background:#eee;color:#5c6163}
 
 .sorteo-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .sorteo-grupo{font-size:15px;font-weight:800;color:var(--v1)}
-.sorteo-meta{font-size:12px;color:#777;margin-top:2px}
+.sorteo-meta{font-size:12px;color:#5c6163;margin-top:2px}
 
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
 .field label{font-size:12px;font-weight:600;color:var(--v2)}
@@ -72,11 +72,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .desc-item:last-child{border-bottom:none}
 .desc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .desc-prod{font-size:13.5px;font-weight:800;color:var(--v1)}
-.desc-meta{font-size:11.5px;color:#888;margin-top:2px}
-.vacio{text-align:center;padding:30px;color:#999;font-size:13px}
+.desc-meta{font-size:11.5px;color:#5c6163;margin-top:2px}
+.vacio{text-align:center;padding:30px;color:#5c6163;font-size:13px}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -103,6 +102,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 
@@ -404,12 +406,12 @@ async function abrirConteo(sorteoId) {
 
   const chipsHtml = sugeridos.slice(0, 15).map(p =>
     `<span class="chip-sug" onclick="agregarProductoConteo('${sorteoId}','${p.id}')">${esc(p.producto)}</span>`
-  ).join('') || '<span style="font-size:11.5px;color:#999">Sin sugerencias automáticas para este grupo todavía — usa el buscador.</span>';
+  ).join('') || '<span style="font-size:11.5px;color:#5c6163">Sin sugerencias automáticas para este grupo todavía — usa el buscador.</span>';
 
   const filasHtml = sesionConteo[sorteoId].map((f, i) => `
     <div class="fila-conteo">
       <div class="fc-prod">${esc(f.producto)}</div>
-      <span style="font-size:11.5px;color:#888">SAP: ${f.stock_sap ?? '—'}</span>
+      <span style="font-size:11.5px;color:#5c6163">SAP: ${f.stock_sap ?? '—'}</span>
       <input class="fc-num" type="number" placeholder="Conteo físico" value="${f.conteo_fisico ?? ''}" onchange="actualizarConteo('${sorteoId}',${i},this.value)">
       <button class="btn-mini" onclick="guardarUnConteo('${sorteoId}',${i})">💾 Guardar</button>
     </div>
@@ -435,7 +437,7 @@ function buscarProductoConteo(sorteoId, texto) {
   const coincidencias = inventarioTodo.filter(p => (p.producto || '').toLowerCase().includes(texto.toLowerCase())).slice(0, 8);
   cont.innerHTML = coincidencias.map(p =>
     `<span class="chip-sug" onclick="agregarProductoConteo('${sorteoId}','${p.id}')">${esc(p.producto)}</span>`
-  ).join('') || '<span style="font-size:11.5px;color:#999">Sin resultados.</span>';
+  ).join('') || '<span style="font-size:11.5px;color:#5c6163">Sin resultados.</span>';
 }
 
 function agregarProductoConteo(sorteoId, productoId) {

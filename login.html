@@ -24,14 +24,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(160d
 .msg.ok{background:#e6f4ea;color:#256d3b;display:block}
 .back{display:block;text-align:center;margin-top:18px;font-size:12px;color:var(--v2);text-decoration:none}
 .olvide{display:block;text-align:center;margin-top:14px;font-size:12px;color:var(--v2);text-decoration:underline;background:none;border:none;cursor:pointer;font-family:inherit;width:100%}
-.separador{display:flex;align-items:center;gap:10px;margin:18px 0;color:#999;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+.separador{display:flex;align-items:center;gap:10px;margin:18px 0;color:#5c6163;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
 .separador::before,.separador::after{content:'';flex:1;height:1px;background:#e2e8e3}
 .btn-ms{width:100%;padding:11px;background:#fff;color:#3c3c3c;border:1.5px solid #d8dfd9;border-radius:10px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:10px}
 .btn-ms:hover{background:#f7f9f7;border-color:#c3cec5}
 .btn-ms:disabled{opacity:.6;cursor:default}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -58,21 +57,29 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
-<body>
+<body class="acceso">
+
+<div class="marca">
+  <img src="img/logo-bioplanta-arena.png" alt="Agrotienda Bioplanta" width="906" height="228">
+  <p>Contigo, desde la semilla hasta la cosecha</p>
+</div>
+<main class="panel">
 
 <div class="box" id="box-login">
-  <img src="img/logo-bioplanta.png" alt="Agrotienda Bioplanta" class="brand-logo-lg" style="margin:0 auto 12px">
   <div class="brand">Equipo Agrotienda</div>
   <div class="sub">Ingresa con tu correo y contraseña</div>
 
   <form id="form-login">
     <div class="field">
-      <label>Correo</label>
+      <label for="email">Correo</label>
       <input type="email" id="email" required autocomplete="username">
     </div>
     <div class="field">
-      <label>Contraseña</label>
+      <label for="password">Contraseña</label>
       <input type="password" id="password" required autocomplete="current-password">
     </div>
     <button class="btn" type="submit" id="btn-entrar">Entrar</button>
@@ -98,7 +105,7 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 
   <form id="form-recuperar">
     <div class="field">
-      <label>Correo</label>
+      <label for="email-recuperar">Correo</label>
       <input type="email" id="email-recuperar" required autocomplete="username">
     </div>
     <button class="btn" type="submit" id="btn-recuperar">Enviar enlace</button>
@@ -106,6 +113,7 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   <div class="msg" id="msg-recuperar" style="display:none"></div>
   <button class="olvide" id="btn-volver-login" type="button">&larr; Volver a iniciar sesión</button>
 </div>
+</main>
 
 <script>
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';

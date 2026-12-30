@@ -30,19 +30,18 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .grp-tag{font-size:10px;font-weight:800;padding:3px 9px;border-radius:10px}
 .tag-completo{background:var(--v4);color:var(--v1)}
 .tag-parcial{background:var(--beige);color:var(--v1)}
-.tag-inactivo{background:#eee;color:#888}
+.tag-inactivo{background:#eee;color:#5c6163}
 .tag-publico{background:var(--beige);color:var(--v1)}
 .grp-nom{font-size:15px;font-weight:800;margin-top:10px;color:var(--v1)}
 .sub-list{margin-top:12px;display:flex;flex-direction:column;gap:6px}
 .sub-item{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--vlt);color:var(--v2);text-decoration:none}
-.sub-item.pronto{background:#f4f4f4;color:#999;cursor:default}
-.sub-badge{font-size:9px;background:#eee;color:#999;padding:2px 7px;border-radius:8px}
+.sub-item.pronto{background:#f4f4f4;color:#5c6163;cursor:default}
+.sub-badge{font-size:9px;background:#eee;color:#5c6163;padding:2px 7px;border-radius:8px}
 .badge-count{font-size:10px;font-weight:800;background:var(--vino);color:#fff;padding:1px 7px;border-radius:10px}
 
-.loading{text-align:center;padding:80px;color:#888}
+.loading{text-align:center;padding:80px;color:#5c6163}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -76,26 +75,26 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 .sec-t{position:relative;padding-left:14px}
 .sec-t::before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:4px;border-radius:3px;background:var(--v2)}
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
-<body>
+<body class="hub">
 
 <div class="header">
-  <div class="hdr-l">
-    <img src="img/logo-bioplanta.png" alt="Agrotienda Bioplanta" class="brand-logo">
-    <div>
-      <div class="brand-sub">Contigo, desde la semilla hasta la cosecha</div>
+  <div class="hdr-t">
+    <img src="img/logo-bioplanta-arena.png" alt="Agrotienda Bioplanta" width="906" height="228">
+    <div class="hdr-r">
+      <a class="btn-out" id="btn-cargar-info" href="cargar-informacion.html" style="display:none;text-decoration:none">Cargar información</a>
+      <a class="btn-out" id="btn-panel-accesos" href="panel-accesos.html" style="display:none;text-decoration:none">Panel de Accesos</a>
+      <button class="btn-out" onclick="salir()">Salir</button>
     </div>
   </div>
-  <div class="hdr-r">
-    <div class="who" id="who">Cargando...</div>
-    <a class="btn-out" id="btn-cargar-info" href="cargar-informacion.html" style="display:none;text-decoration:none">📥 Cargar información</a>
-    <a class="btn-out" id="btn-panel-accesos" href="panel-accesos.html" style="display:none;text-decoration:none">🔐 Panel de Accesos</a>
-    <button class="btn-out" onclick="salir()">Salir</button>
-  </div>
+  <div class="who" id="who">Cargando...</div>
 </div>
 
 <div class="wrap" id="wrap">
-  <div class="loading">Cargando tu Hub...</div>
+  <div class="loading">Cargando tu menú...</div>
 </div>
 
 <script>
@@ -106,8 +105,19 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const ICONOS = {
+  com: `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.500"></circle><circle cx="18" cy="20" r="1.500"></circle><path d="M2 3h3l2.500 12h11L21 7H6"></path></svg>`,
+  ven: `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-7M21 20H2"></path></svg>`,
+  ger: `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"></path></svg>`,
+  rev: `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="2"></rect><path d="M9 2.500h6v3H9zM12 10v4M12 17.500h.01"></path></svg>`,
+  neg: `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12.500h5"></path></svg>`,
+  cam: `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"></path><circle cx="6.500" cy="18" r="2"></circle><circle cx="17.500" cy="18" r="2"></circle></svg>`,
+  pre: `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"></path><circle cx="8" cy="8" r="1.500"></circle></svg>`,
+};
+const COLOR = { rev: 'vino', cam: 'vino', pre: 'arena' };
+
 const SUBMODULOS = {
-  1: { nombre: 'Mostrador', icono: '🛒', items: [
+  1: { nombre: 'Mostrador', icono: 'com', color: '', items: [
         { id:'1.1', nombre:'Registro de clientes', href:'registro-clientes.html', listo:true },
         { id:'1.2', nombre:'Sugerido de compra', href:'sugerido-compra.html', listo:true },
         { id:'1.3', nombre:'Resumen venta', href:'resumen-venta.html', listo:true },
@@ -119,7 +129,7 @@ const SUBMODULOS = {
         { id:'1.9', nombre:'Preconteo de inventario', href:'resumen-inventario.html', listo:true },
         { id:'1.10', nombre:'Seguimiento de clientes', href:'seguimiento-clientes.html', listo:true },
       ]},
-  2: { nombre: 'Administrativo', icono: '📊', items: [
+  2: { nombre: 'Administrativo', icono: 'ven', color: 'negro', items: [
         { id:'2.1', nombre:'Análisis de inventario', href:'analisis-inventario.html', listo:true },
         { id:'2.2', nombre:'Sugerido de compras', href:'sugerido-compra.html', listo:true },
         { id:'2.3', nombre:'Registro de ventas', href:'registro-ventas.html', listo:true },
@@ -130,7 +140,7 @@ const SUBMODULOS = {
         { id:'2.9', nombre:'Fertilización de palma', href:'fertilizacion-palma.html', listo:true },
         { id:'2.10', nombre:'Seguimiento de clientes', href:'seguimiento-clientes.html', listo:true },
       ]},
-  3: { nombre: 'Gerencia', icono: '📈', items: [
+  3: { nombre: 'Gerencia', icono: 'ger', color: 'arena', items: [
         { id:'3.1', nombre:'Ventas por almacén', href:'gerencia-ventas.html', listo:true },
         { id:'3.2', nombre:'Cartera' },
         { id:'3.3', nombre:'Cuentas por pagar/cobrar' },
@@ -180,7 +190,7 @@ function renderGrupo(numero, nivel, esSuperAdmin, submodulosParciales) {
   return `
     <div class="grp">
       <div class="grp-top">
-        <div class="grp-ico">${g.icono}</div>
+        <div class="grp-ico ${g.color}">${ICONOS[g.icono]}</div>
         <div class="grp-tag ${tagClase(nivelMostrado)}">${tagTexto(nivelMostrado)}</div>
       </div>
       <div class="grp-nom">${numero}. ${esc(g.nombre)}</div>
@@ -193,8 +203,8 @@ function renderPublico(icono, nombre, href, desc) {
   return `
     <a class="grp publico" style="text-decoration:none;color:inherit;display:block" href="${href}">
       <div class="grp-top">
-        <div class="grp-ico">${icono}</div>
-        <div class="grp-tag tag-publico">🌐 Público</div>
+        <div class="grp-ico ${COLOR[icono] || ''}">${ICONOS[icono]}</div>
+        <div class="grp-tag tag-publico">Público</div>
       </div>
       <div class="grp-nom">${nombre}</div>
       <div class="sub-list"><div class="sub-item"><span>${desc}</span></div></div>
@@ -206,7 +216,7 @@ function renderComercial(icono, nombre, href, desc, badge = 'neg') {
   return `
     <a class="grp" style="text-decoration:none;color:inherit;display:block" href="${href}">
       <div class="grp-top">
-        <div class="grp-ico">${icono}</div>
+        <div class="grp-ico ${COLOR[icono] || ''}">${ICONOS[icono]}</div>
         <div class="grp-tag tag-completo">Activo</div>
       </div>
       <div class="grp-nom">${nombre}</div>
@@ -221,6 +231,8 @@ function pintarBadge(id, count) {
   if (!el) return;
   el.textContent = count > 99 ? '99+' : String(count);
   el.style.display = 'inline-block';
+  // Rojo solo para lo que hay que corregir ya; lo demás es trabajo pendiente.
+  if (['rev', '1.5', '2.1'].includes(id)) el.classList.add('alerta');
 }
 
 // Contadores de pendientes por módulo — se calculan aparte y se pintan
@@ -334,13 +346,15 @@ async function salir() {
     return;
   }
 
-  document.getElementById('who').innerHTML = `<b>${esc(perfil.nombre)}</b><br>${esc(perfil.cargo)} · ${perfil.sede}`;
+  const hora = new Date().getHours();
+  const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+  document.getElementById('who').innerHTML = `<h1>${saludo}, ${esc((perfil.nombre || '').split(' ')[0])}</h1>${esc(perfil.cargo)} · ${esc(perfil.sede)}`;
   if (perfil.es_super_admin) {
-    document.getElementById('btn-panel-accesos').style.display = 'inline-block';
+    document.getElementById('btn-panel-accesos').style.display = '';
   }
   const cargoLower = (perfil.cargo || '').toLowerCase();
   if (perfil.es_super_admin || cargoLower.includes('almacén') || cargoLower.includes('almacen')) {
-    document.getElementById('btn-cargar-info').style.display = 'inline-block';
+    document.getElementById('btn-cargar-info').style.display = '';
   }
 
   const permiso1 = (permisos || []).find(p => p.modulo === 1);
@@ -355,7 +369,7 @@ async function salir() {
   const esAlmacenHub = cargoLower.includes('almacén') || cargoLower.includes('almacen');
   if (perfil.es_super_admin || esAlmacenHub || nivel2 !== 'inactivo') {
     html += '<div class="sec-t">Para empezar el día</div><div class="grid">';
-    html += renderComercial('🩺', 'Revisión diaria', 'revision-diaria.html', 'Errores y negativos por corregir', 'rev');
+    html += renderComercial('rev', 'Revisión diaria', 'revision-diaria.html', 'Errores y negativos por corregir', 'rev');
     html += '</div>';
   }
   html += '<div class="sec-t">Tus módulos</div><div class="grid">';
@@ -367,13 +381,13 @@ async function salir() {
   const accesoNegociaciones = perfil.es_super_admin || nivel1 !== 'inactivo' || nivel2 !== 'inactivo' || nivel3 !== 'inactivo';
   if (accesoNegociaciones) {
     html += '<div class="sec-t">Seguimiento comercial</div><div class="grid">';
-    html += renderComercial('🤝', 'Negociaciones activas', 'negociaciones.html', 'Seguimiento a ventas en negociación');
+    html += renderComercial('neg', 'Negociaciones activas', 'negociaciones.html', 'Seguimiento a ventas en negociación');
     html += '</div>';
   }
 
   html += '<div class="sec-t">Acceso público (para todos)</div><div class="grid">';
-  html += renderPublico('📎', '4.1 Proveedor', 'proveedor.html', 'Adjunto de cotizaciones');
-  html += renderPublico('🏷️', '5. Listado de precios', 'precios.html', 'Precios y disponibilidad');
+  html += renderPublico('cam', '4.1 Proveedor', 'proveedor.html', 'Adjunto de cotizaciones');
+  html += renderPublico('pre', '5. Listado de precios', 'precios.html', 'Precios y disponibilidad');
   html += '</div>';
 
   document.getElementById('wrap').innerHTML = html;

@@ -46,3 +46,8 @@ Antes de este archivo, el flujo era: Claude entrega el HTML completo -> Carlos l
 - Tablas nuevas: RLS + regla por `puede(modulo, array['submodulo'])`, `administra_datos()` o `es_admin_activo()` (fase57).
 - Dominios externos nuevos (librerias, imagenes, APIs) hay que agregarlos al Content-Security-Policy de `vercel.json` o el navegador los bloquea.
 - Las cotizaciones son privadas: se abren con enlace temporal (`data-adjunto`), nunca con la URL publica.
+
+## Diseno (30-dic-2026)
+- Colores, letra y encabezados viven en `tema.css`, que cada pantalla carga al final del `<head>`. Pantalla nueva: copiar los tres `<link>` de otra y usar las variables (`--verde`, `--negro`, `--arena`, `--cemento`, `--vino`).
+- `--vino` (rojo) es SOLO para alertas: vencidos, negativos, agotados, errores y eliminar. Lo pendiente sin urgencia va en `--arena`.
+- `body class="acceso"`: portada, login y cambio de clave. `class="hub"`: menu. `class="publica"`: precios, proveedor y politica.

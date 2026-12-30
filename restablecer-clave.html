@@ -25,7 +25,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(160d
 .back{display:block;text-align:center;margin-top:18px;font-size:12px;color:var(--v2);text-decoration:none}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -52,8 +51,17 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
-<body>
+<body class="acceso">
+
+<div class="marca">
+  <img src="img/logo-bioplanta-arena.png" alt="Agrotienda Bioplanta" width="906" height="228">
+  <p>Contigo, desde la semilla hasta la cosecha</p>
+</div>
+<main class="panel">
 
 <div class="box" id="box">
   <div class="logo-ico">🔑</div>
@@ -75,6 +83,7 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 
   <a class="back" href="login.html">&larr; Volver al inicio de sesión</a>
 </div>
+</main>
 
 <script>
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';

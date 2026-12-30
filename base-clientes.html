@@ -18,14 +18,14 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .btn-h{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:7px 16px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;text-decoration:none}
 
 .wrap{max-width:1150px;margin:0 auto;padding:18px 18px 60px}
-.loading{text-align:center;padding:80px;color:#888}
+.loading{text-align:center;padding:80px;color:#5c6163}
 
 .aviso{background:var(--beige);color:var(--v1);border-radius:10px;padding:12px 16px;font-size:12.5px;margin-bottom:16px;line-height:1.5}
 
 .indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
 .ind{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .ind b{display:block;font-size:22px;font-weight:800;color:var(--v1)}
-.ind span{font-size:11.5px;color:#777}
+.ind span{font-size:11.5px;color:#5c6163}
 
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
 .filtros select,.filtros input{border:1.5px solid #d6e2d9;border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:inherit}
@@ -37,7 +37,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .fila:last-child{border-bottom:none}
 .f-info{flex:1;min-width:200px}
 .f-nom{font-size:14px;font-weight:800;color:var(--v1)}
-.f-meta{font-size:11.5px;color:#888;margin-top:2px}
+.f-meta{font-size:11.5px;color:#5c6163;margin-top:2px}
 .f-datos{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:420px;justify-content:flex-end}
 .dato{font-size:11px;color:var(--v2);background:var(--vlt);padding:3px 9px;border-radius:12px}
 .cat-tag{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700}
@@ -45,10 +45,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .cat-mediano{background:var(--beige);color:var(--v1)}
 .cat-pequeño{background:var(--vlt);color:var(--v2);border:1px solid #b7e4c7}
 .sin-dato{font-size:11px;color:#a00;background:#fde8e8;padding:2px 8px;border-radius:10px}
-.vacio{text-align:center;padding:40px;color:#999;font-size:13px}
+.vacio{text-align:center;padding:40px;color:#5c6163;font-size:13px}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -75,6 +74,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 

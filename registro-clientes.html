@@ -74,12 +74,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris);color:va
 .card-nom{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-met{font-size:12px;color:#555;margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .wha-tag{background:#25d366;color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
-.card-dt{font-size:11px;color:#888;white-space:nowrap;flex-shrink:0}
+.card-dt{font-size:11px;color:#5c6163;white-space:nowrap;flex-shrink:0}
 .card-bod{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:5px}
 .dato{font-size:12px;color:var(--v2);background:var(--vlt);padding:3px 9px;border-radius:12px}
 .card-ft{padding:4px 14px 10px}
-.colab-t{font-size:11px;color:#999}
-.empty{text-align:center;padding:48px;color:#888;font-size:14px}
+.colab-t{font-size:11px;color:#5c6163}
+.empty{text-align:center;padding:48px;color:#5c6163;font-size:14px}
 .spin{text-align:center;padding:48px;font-size:28px}
 
 /* CONSENTIMIENTO */
@@ -98,7 +98,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris);color:va
 .cat-pequeno{background:var(--vlt);color:var(--v2);border:1px solid #b7e4c7}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -125,13 +124,16 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 
 <div class="header">
   <div class="hdr-top">
     <div class="logo-wrap">
-      <img src="img/logo-bioplanta.png" alt="Agrotienda Bioplanta" class="brand-logo">
+      <img src="img/logo-bioplanta-arena.png" alt="Agrotienda Bioplanta" class="brand-logo">
       <div>
         <div class="brand">Registro de Clientes · Mostrador</div>
         <div class="brand-sub" style="font-style:italic;">Contigo, desde la semilla hasta la cosecha</div>
@@ -291,7 +293,7 @@ function htmlForm() {
 
     <div class="sec-tag" style="margin-top:20px">Autorización — Tratamiento de datos personales (Ley 1581 de 2012)</div>
     <div class="consent-box">
-      <div style="font-size:12.5px;color:var(--vino);margin-bottom:14px;line-height:1.5;">
+      <div style="font-size:12.5px;color:var(--texto);margin-bottom:14px;line-height:1.5;">
         Manifiesto que Bioplanta me informó sobre la finalidad del tratamiento de mis datos personales y sobre mis derechos como titular, según la Ley 1581 de 2012 y el <a class="consent-link" href="politica-datos.html" target="_blank" rel="noopener">documento de Política de Tratamiento de Datos</a>.
       </div>
 

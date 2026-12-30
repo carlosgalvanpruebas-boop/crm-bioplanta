@@ -17,13 +17,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .btn-h{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:7px 16px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;text-decoration:none}
 
 .wrap{max-width:1200px;margin:0 auto;padding:18px 18px 60px}
-.loading{text-align:center;padding:80px;color:#888}
+.loading{text-align:center;padding:80px;color:#5c6163}
 .aviso{background:var(--beige);color:var(--v1);border-radius:10px;padding:12px 16px;font-size:12.5px;margin-bottom:16px;line-height:1.5}
 
 .indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
 .ind{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .ind b{display:block;font-size:22px;font-weight:800;color:var(--v1)}
-.ind span{font-size:11.5px;color:#777}
+.ind span{font-size:11.5px;color:#5c6163}
 .ind.credito b{color:var(--vino)}
 .ind.contado b{color:#8a5a00}
 
@@ -31,10 +31,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 .filtro-chip{background:#fff;border:1.5px solid var(--v3);color:var(--v2);padding:6px 13px;border-radius:16px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}
 .filtro-chip.act{background:var(--v2);color:#fff;border-color:var(--v2)}
 .filtro-grupo{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
-.filtro-label{font-size:11px;color:#888;font-weight:700;text-transform:uppercase;letter-spacing:.3px;width:100%;margin-top:6px}
+.filtro-label{font-size:11px;color:#5c6163;font-weight:700;text-transform:uppercase;letter-spacing:.3px;width:100%;margin-top:6px}
 .rango-custom{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
 .rango-custom input{border:1.5px solid #d6e2d9;border-radius:8px;padding:7px 10px;font-size:12.5px;font-family:inherit}
-.rango-custom span{font-size:12px;color:#888}
+.rango-custom span{font-size:12px;color:#5c6163}
 
 .busca-row{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
 .busca-row input{flex:1;min-width:220px;border:1.5px solid #d6e2d9;border-radius:8px;padding:8px 12px;font-size:12.5px;font-family:inherit}
@@ -43,7 +43,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f0;color:var(--
 
 .card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:18px}
 .card h3{font-size:13.5px;color:var(--v1);margin-bottom:4px}
-.card .sub{font-size:11.5px;color:#888;margin-bottom:14px}
+.card .sub{font-size:11.5px;color:#5c6163;margin-bottom:14px}
 
 table{width:100%;border-collapse:collapse;font-size:12px}
 .tabla-scroll{overflow-x:auto}
@@ -55,13 +55,12 @@ td.prod{white-space:normal;min-width:180px}
 .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700}
 .pill.contado{background:#fdf1d6;color:#8a5a00}
 .pill.credito{background:#f4e2e1;color:var(--vino)}
-.pill.sin{background:var(--vbg);color:#999}
+.pill.sin{background:var(--vbg);color:#5c6163}
 
-.vacio{text-align:center;padding:40px;color:#999;font-size:13px}
-.nota-mas{text-align:center;padding:12px;color:#999;font-size:11.5px}
+.vacio{text-align:center;padding:40px;color:#5c6163;font-size:13px}
+.nota-mas{text-align:center;padding:12px;color:#5c6163;font-size:11.5px}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -88,6 +87,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 

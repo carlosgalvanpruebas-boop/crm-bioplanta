@@ -1,0 +1,122 @@
+/* Tema del CRM Agrotienda Bioplanta (30-dic-2026).
+   Todas las pantallas cargan este archivo al final: para cambiar un color o la
+   letra de todo el CRM basta con editarlo aquí.
+
+   Para qué sirve cada color:
+   verde   acciones y lo que va bien; fondo de portada, acceso y menú
+   bosque  botones y tarjetas sobre el fondo verde
+   negro   encabezados y textos
+   arena   letra sobre verde y lo pendiente que no es urgente
+   vino    SOLO alertas: vencidos, negativos, agotados, errores y eliminar
+   cemento fondo de las pantallas de trabajo */
+:root{
+  --negro:#17191a; --grafito:#25282a; --verde:#25774e; --bosque:#17482f; --arena:#ebcdae; --cemento:#e9ecea;
+  --v1:var(--negro); --v2:var(--verde); --v3:#34805b; --v4:#b9d3c4;
+  --vbg:#e7efea; --vlt:#f4f6f5; --gris:#f1f3f2; --texto:var(--negro);
+  --beige:var(--arena); --beige-lt:#f8eee3; --vino:#a8323a; --vino-lt:#f7e4e5;
+}
+html,body{font-family:Montserrat,'Segoe UI',system-ui,sans-serif;background:var(--cemento);color:var(--texto)}
+h1,h2,h3,.brand{letter-spacing:-.02em}
+
+/* Encabezado */
+.header{background:var(--negro);border-bottom:4px solid var(--verde);box-shadow:none}
+.header .brand{color:#fff;font-weight:700}
+.header .brand-sub{color:#d5d8d9;opacity:1}
+.header .logo-ico{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--grafito);font-size:21px}
+.btn-h-act{background:var(--arena);border-color:var(--arena);color:var(--negro)}
+.publica .header{background:var(--verde);border-bottom-color:var(--arena)}
+.publica .header .brand-sub{color:#fff}
+.publica .header .logo-ico{background:#1c6040}
+
+/* Tarjetas, botones y campos */
+.card,.ind,.grp,.box,.form-box,.rowcard,.col,.search-box,.pend-header,.pend-card,.intro,.tabla-wrap,.stat-box,.bloqueo{border-color:#d5dad8;border-radius:16px;box-shadow:none}
+.btn-save,.btn-crear,.acceso .btn{background:var(--verde);color:#fff}
+.sec-tag{color:var(--verde)}
+.card-av{background:var(--verde)}
+.field input,.field select,.field textarea{border-color:#b4bdb8}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--verde);box-shadow:0 0 0 3px rgba(37,119,78,.18)}
+
+/* Esto usaba vino sin ser una alerta */
+.cat-grande{background:var(--negro);color:#fff}
+.ind.credito b,.sede-mini.credito b{color:var(--negro)}
+.pill.credito,.tag-nuevo,.pend-chip,.b-sorpresa{background:var(--arena);color:var(--negro)}
+.consent-box{background:#fff;border-color:var(--verde)}
+.consent-q{color:var(--negro)}
+.consent-link{color:var(--verde)}
+
+/* Portada, acceso y cambio de clave: fondo verde con la palma y todo en arena.
+   La letra arena sobre el verde claro va grande y gruesa (desde 19px en negrita);
+   la pequeña siempre sobre bosque, para que se lea a pleno sol. */
+body.acceso{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;position:relative;min-height:100vh;min-height:100dvh;padding:0;overflow-x:hidden;background:var(--verde) url(img/palma.svg) center 40px/min(136vw,560px) no-repeat;color:var(--arena)}
+.marca{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:250px;padding:36px 24px 24px;text-align:center}
+.marca img{width:min(292px,76vw);height:auto}
+.marca p{max-width:290px;font-size:20px;line-height:1.35;font-weight:700}
+.panel{width:100%;max-width:440px;margin:0 auto;padding:0 24px 28px}
+.accesos{display:flex;flex-direction:column;gap:12px}
+.acc{display:flex;align-items:center;gap:16px;padding:18px;border-radius:20px;background:var(--bosque);color:var(--arena);text-decoration:none;transition:transform .12s}
+.acc:hover{transform:translateY(-2px)}
+.acc b{display:block;font-size:18px;line-height:1.2;font-weight:700}
+.acc small{display:block;margin-top:3px;font-size:14px;line-height:1.35}
+.cir{display:flex;align-items:center;justify-content:center;flex:none;width:50px;height:50px;border-radius:50%;background:var(--arena);color:var(--bosque)}
+.cir.vino{background:var(--vino);color:var(--arena)}
+.pie{margin:28px 0 -28px;padding:14px 0;font-size:14px;line-height:1.7;font-weight:500;text-align:center;background:var(--bosque);box-shadow:0 0 0 100vmax var(--bosque);clip-path:inset(0 -100vmax)}
+.pie a{color:inherit}
+.acceso .box{max-width:none;padding:26px 22px;border:0;border-radius:20px;background:var(--bosque);color:var(--arena)}
+.acceso .box .brand{font-size:21px;color:var(--arena)}
+.acceso .box .sub{font-size:14px;color:var(--arena)}
+.acceso .field label{font-size:14px;color:var(--arena)}
+.acceso .field input{padding:13px 14px;border:2px solid #fff;font-size:16px;background:#fff;color:var(--negro)}
+.acceso .field input:focus{border-color:var(--arena);box-shadow:0 0 0 3px rgba(235,205,174,.35)}
+.acceso .btn{min-height:50px;font-size:16px;background:var(--arena);color:var(--bosque)}
+.acceso .back,.acceso .olvide{min-height:44px;margin-top:8px;padding-top:12px;font-size:14px;color:var(--arena)}
+.acceso .logo-ico{display:none}
+.acceso :focus-visible{outline-color:var(--arena)}
+@media(min-width:900px){
+  body.acceso{display:grid;grid-template-columns:57% 1fr;align-items:center;background-position:-4vw center;background-size:min(62vw,116vh)}
+  .marca{align-items:flex-start;padding:0 40px 0 7vw;text-align:left;gap:30px}
+  .marca img{width:min(500px,80%)}
+  .marca p{max-width:460px;font-size:26px}
+  .panel{max-width:460px;padding:32px 24px 90px}
+  .accesos{gap:16px}
+  .acc{padding:24px;border-radius:24px}
+  .pie{position:absolute;left:0;right:0;bottom:0;margin:0;padding:16px;box-shadow:none;clip-path:none}
+  .pie br{display:none}
+  .pie a{margin-left:18px}
+}
+@media(max-height:640px) and (max-width:899px){.marca{min-height:190px;gap:12px;padding-top:20px}}
+@media(prefers-reduced-motion:reduce){.acc:hover{transform:none}}
+
+/* Menú */
+.hub .header{display:block;position:relative;overflow:hidden;padding:24px 20px 28px;border-bottom:7px solid var(--arena);background:var(--verde) url(img/palma.svg) right 4vw center/300px no-repeat}
+.hub .hdr-t{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;max-width:1064px;margin:0 auto}
+.hub .hdr-t>img{width:190px;height:auto}
+.hub .hdr-r{gap:8px;flex-wrap:wrap}
+.hub .btn-out{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--bosque);color:var(--arena);font-size:14px}
+.hub .who{max-width:1064px;margin:26px auto 0;text-align:left;font-size:19px;font-weight:700;color:var(--arena)}
+.hub .who h1{margin:0 0 4px;font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:800;color:var(--arena)}
+.hub .sec-t{padding-left:0;font-size:18px;text-transform:none;letter-spacing:-.01em;color:var(--negro)}
+.hub .sec-t::before{display:none}
+.hub .grp,.hub .grp.publico{padding:22px;border:0;border-radius:22px}
+.hub .grp-ico{width:48px;height:48px;border-radius:50%;background:var(--verde);color:#fff}
+.hub .grp-ico.negro{background:var(--bosque);color:var(--arena)}.hub .grp-ico.arena{background:var(--arena);color:var(--negro)}.hub .grp-ico.vino{background:var(--vino)}
+.hub .grp-nom{font-size:18px;font-weight:700}
+.hub .grp-tag{padding:4px 11px;font-size:12px;font-weight:700}
+.hub .sub-item{min-height:44px;padding:8px 14px;border-left:0;border-radius:12px;font-size:14.5px;font-weight:500;color:var(--negro)}
+.hub .sub-item:not(.pronto):hover{background:var(--v4);transform:none}
+.hub .sub-item.pronto{color:#5c6163}
+.hub .sub-badge{font-size:12px;color:#5c6163;background:#e3e6e5}
+.hub .badge-count{min-width:26px;padding:3px 9px;border-radius:13px;text-align:center;font-size:13px;font-weight:700;background:var(--arena);color:var(--negro)}
+.hub .badge-count.alerta{background:var(--vino);color:#fff}
+@media(max-width:640px){
+  .hub .header{padding:20px 18px 26px;background-position:calc(100% + 60px) 60%;background-size:250px}
+  .hub .hdr-t>img{width:158px}
+  .hub .btn-out{padding:0 14px;font-size:13px}
+}
+
+/* Ajustes finos */
+.msg:empty{display:none!important}
+.marca p{text-wrap:balance}
+main a:not([class]),.wrap a:not([class]),.hint a{color:var(--verde)}
+.acceso main .pie a{color:inherit}
+.aviso{background:#fff;border:1px solid #d5dad8;color:var(--texto)}
+.aviso.viejo{border-color:transparent}

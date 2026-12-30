@@ -30,7 +30,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris);color:va
 .field label{font-size:12px;font-weight:600;color:var(--v2)}
 .field input,.field select,.field textarea{border:1.5px solid #b7e4c7;border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none;color:var(--texto);background:#fff;width:100%}
 .field textarea{resize:vertical}
-.field input:disabled,.field select:disabled{background:var(--vlt);color:#888}
+.field input:disabled,.field select:disabled{background:var(--vlt);color:#5c6163}
 
 .sec-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--v3);margin:18px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--vbg)}
 .den-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -57,18 +57,17 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris);color:va
 .rowcard{background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.07);padding:14px 16px}
 .rowcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .rowcard-fecha{font-size:13.5px;font-weight:700;color:var(--v1)}
-.rowcard-sede{font-size:11px;color:#888}
+.rowcard-sede{font-size:11px;color:#5c6163}
 .rowcard-vals{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12.5px}
 .rowcard-vals span b{color:var(--v1)}
 .dif-tag{font-size:12px;font-weight:800;padding:3px 10px;border-radius:10px;background:var(--v4);color:var(--v1)}
 .dif-tag.neg{background:var(--vino);color:#fff}
 .rowcard-obs{font-size:12px;color:#5a6e5e;margin-top:6px}
-.rowcard-foot{font-size:11px;color:#999;margin-top:6px}
-.empty{text-align:center;padding:48px;color:#888;font-size:14px}
+.rowcard-foot{font-size:11px;color:#5c6163;margin-top:6px}
+.empty{text-align:center;padding:48px;color:#5c6163;font-size:14px}
 .spin{text-align:center;padding:48px;font-size:28px}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -95,6 +94,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 

@@ -44,7 +44,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris);color:va
 .rowcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .rowcard-tit{font-size:14.5px;font-weight:700;color:var(--v1)}
 .rowcard-desc{font-size:12.5px;color:#5a6e5e;margin-top:4px}
-.rowcard-meta{font-size:11px;color:#888;margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
+.rowcard-meta{font-size:11px;color:#5c6163;margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
 .rowcard-meta.venc{color:var(--vino);font-weight:700}
 .estado-tag{font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:10px;white-space:nowrap}
 .estado-abierta{background:var(--beige-lt);color:#8a5a1a}
@@ -64,11 +64,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris);color:va
 .seg-add button{font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:8px;border:none;background:var(--v2);color:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}
 .toggle-log{font-size:11px;color:var(--v2);cursor:pointer;font-weight:700;margin-top:8px;display:inline-block}
 
-.empty{text-align:center;padding:48px;color:#888;font-size:14px}
+.empty{text-align:center;padding:48px;color:#5c6163;font-size:14px}
 .spin{text-align:center;padding:48px;font-size:28px}
 
 /* === Fase 36: rediseno visual — mismos colores/tipografia oficiales que el resto del CRM === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -91,6 +90,9 @@ a:focus-visible,button:focus-visible,.btn-h:focus-visible,input:focus-visible,se
   .card,.form-box,.rowcard{padding:16px 14px;overflow-x:auto}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 
@@ -313,7 +315,7 @@ async function renderLista(estados) {
       <div class="rowcard">
         <div class="rowcard-top">
           <div>
-            <div class="rowcard-tit">${esc(n.cliente)}${n.cliente_nit ? ` <span style="font-weight:400;color:#999;font-size:11.5px">(${esc(n.cliente_nit)})</span>` : ''}</div>
+            <div class="rowcard-tit">${esc(n.cliente)}${n.cliente_nit ? ` <span style="font-weight:400;color:#5c6163;font-size:11.5px">(${esc(n.cliente_nit)})</span>` : ''}</div>
             ${n.producto_interes ? `<div class="rowcard-desc">${esc(n.producto_interes)}</div>` : ''}
           </div>
           <span class="estado-tag estado-${n.estado}">${estadoTexto(n.estado)}</span>

@@ -49,11 +49,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris);color:va
 .card-t.alta{border-left-color:var(--vino)}
 .card-tit{font-size:13.5px;font-weight:700;color:var(--v1)}
 .card-desc{font-size:12px;color:#5a6e5e;margin-top:4px;line-height:1.4}
-.card-meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#888}
+.card-meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#5c6163}
 .prio-tag{font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--beige);color:var(--v1)}
 .prio-tag.alta{background:var(--vino);color:#fff}
 .card-sel{margin-top:8px;width:100%;font-size:12px;padding:6px 8px;border-radius:6px;border:1.5px solid #b7e4c7;font-family:inherit}
-.empty-col{text-align:center;color:#aaa;font-size:12px;padding:16px 0}
+.empty-col{text-align:center;color:#5c6163;font-size:12px;padding:16px 0}
 
 /* LISTADO */
 .fil-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -63,16 +63,15 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gris);color:va
 .rowcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .rowcard-tit{font-size:14px;font-weight:700;color:var(--v1)}
 .rowcard-desc{font-size:12.5px;color:#5a6e5e;margin-top:4px}
-.rowcard-meta{font-size:11px;color:#888;margin-top:6px}
+.rowcard-meta{font-size:11px;color:#5c6163;margin-top:6px}
 .asignados-g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .asig-badge{font-size:11px;padding:3px 10px;border-radius:12px;background:var(--vlt);color:var(--v2)}
 .asig-badge.completada{background:var(--v4);color:var(--v1)}
 .asig-badge.en_proceso{background:var(--beige);color:var(--v1)}
-.empty{text-align:center;padding:48px;color:#888;font-size:14px}
+.empty{text-align:center;padding:48px;color:#5c6163;font-size:14px}
 .spin{text-align:center;padding:48px;font-size:28px}
 
 /* === Fase 36: rediseno visual desde cero con los 3 colores oficiales de marca (verde #4f7c5a, vino #984745, beige #E6CEAB), tipografia profesional, logo real y mejor contraste === */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--vlt:#faf8f4;--gris:#f6f4f0;--texto:#25281f;--beige-lt:#f6ecdd;--vino-lt:#f3e8e7}
 html,body{font-family:'Plus Jakarta Sans',Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--vlt)}
 button,input,select,textarea{font-family:inherit}
@@ -99,6 +98,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   th,td{padding:7px 7px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 
@@ -293,7 +295,7 @@ async function renderMis() {
           <span class="prio-tag${prioClase}">${prioTexto(t.prioridad)}</span>
           <span>${t.fecha_limite ? new Date(t.fecha_limite + 'T00:00:00').toLocaleDateString('es-CO',{day:'2-digit',month:'short'}) : ''}</span>
         </div>
-        <div style="font-size:11px;color:#999;margin-top:4px">Asignada por: ${esc(t.creado_por || '—')}</div>
+        <div style="font-size:11px;color:#5c6163;margin-top:4px">Asignada por: ${esc(t.creado_por || '—')}</div>
         <select class="card-sel" data-asig="${f.id}">
           <option value="por_hacer"${f.estado_individual==='por_hacer'?' selected':''}>Por hacer</option>
           <option value="en_proceso"${f.estado_individual==='en_proceso'?' selected':''}>En proceso</option>

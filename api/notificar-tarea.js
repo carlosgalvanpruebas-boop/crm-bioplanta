@@ -24,10 +24,8 @@
 //                                  requiere verificar un dominio propio)
 // ============================================================
 
-const { createClient } = require('@supabase/supabase-js');
+const { exigirEquipo, responderFallo } = require('./_seguridad');
 
-const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const EMAIL_FROM = process.env.EMAIL_FROM || 'Agrotienda Bioplanta <onboarding@resend.dev>';
 const SITIO = 'https://crm-bioplanta.vercel.app';
@@ -66,32 +64,15 @@ async function enviarCorreo(destinatario, asunto, html) {
 }
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
-  }
-
-  if (!SERVICE_ROLE_KEY) {
-    return res.status(500).json({ error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel' });
-  }
-  if (!RESEND_API_KEY) {
-    // No es un error fatal para el resto del sistema — simplemente no se
-    // puede enviar el correo todavía porque falta esa variable.
-    return res.status(200).json({ ok: false, motivo: 'RESEND_API_KEY no está configurada en Vercel todavía' });
-  }
-
-  const sbAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
 
   try {
     // Solo alguien del equipo, con sesión y perfil activo (27-dic-2026).
     // Antes cualquiera podía llamar esta función desde afuera.
-    const token = (req.headers.authorization || '').replace('Bearer ', '').trim();
-    if (!token) return res.status(401).json({ error: 'Falta autenticación' });
-    const { data: quien, error: errQuien } = await sbAdmin.auth.getUser(token);
-    if (errQuien || !quien || !quien.user) return res.status(401).json({ error: 'Sesión inválida, vuelve a iniciar sesión' });
-    const { data: perfil } = await sbAdmin.from('perfiles').select('activo').eq('id', quien.user.id).maybeSingle();
-    if (!perfil || !perfil.activo) return res.status(403).json({ error: 'No tienes permiso para enviar avisos' });
+    const quien = await exigirEquipo(req, res);
+    if (!quien) return;
+    const { sbAdmin } = quien;
+    // Sin esta variable no se envían correos, pero la tarea ya quedó creada.
+    if (!RESEND_API_KEY) return res.status(200).json({ ok: false, motivo: 'Los correos todavía no están configurados' });
 
     const { tarea_id } = req.body || {};
     if (!tarea_id) return res.status(400).json({ error: 'Falta tarea_id' });
@@ -106,7 +87,7 @@ module.exports = async (req, res) => {
       return res.status(404).json({ error: 'No se encontró la tarea' });
     }
 
-    const asignados = tarea.tarea_asignados || [];
+    const asignados = (tarea.tarea_asignados || []).slice(0, 10);
     const resultados = [];
 
     for (const a of asignados) {
@@ -136,12 +117,13 @@ module.exports = async (req, res) => {
         await enviarCorreo(correo, `Nueva tarea: ${String(tarea.titulo).replace(/[\r\n]+/g, ' ').slice(0, 150)}`, html);
         resultados.push({ perfil_id: a.perfil_id, enviado: true });
       } catch (e) {
-        resultados.push({ perfil_id: a.perfil_id, enviado: false, motivo: e.message });
+        resultados.push({ perfil_id: a.perfil_id, enviado: false, motivo: 'no se pudo enviar' });
+        console.error('[notificar-tarea]', e.message);
       }
     }
 
     return res.status(200).json({ ok: true, resultados });
   } catch (e) {
-    return res.status(500).json({ error: e.message || 'Error inesperado enviando notificaciones' });
+    return responderFallo(res, 'notificar-tarea', e);
   }
 };

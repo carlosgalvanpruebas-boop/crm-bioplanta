@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Revisión diaria</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--beige:#e6ceab;--vino:#984745}
@@ -101,6 +101,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 
 // Los casos los detecta la base de datos después de cada carga (Fase 52,
 // tabla casos_revision). Esta pantalla solo los muestra y deja marcarlos.
@@ -240,7 +243,7 @@ async function marcar(btn) {
   }
   btn.disabled = true;
   const { error } = await sb.rpc('marcar_caso', { p_id: c.id, p_estado: estado, p_nota: c.nota || null });
-  if (error) { btn.disabled = false; avisar('err', 'No se pudo guardar: ' + error.message); return; }
+  if (error) { btn.disabled = false; avisar('err', 'No se pudo guardar: ' + msjError(error)); return; }
   const y = window.scrollY;
   const notas = new Map(casos.map(x => [x.id, x.nota]));
   if (!await cargar()) return;
@@ -258,7 +261,7 @@ async function reportar() {
   const btn = document.getElementById('r-enviar');
   btn.disabled = true;
   const { error } = await sb.rpc('reportar_caso', { p_detalle: det.value, p_sede: document.getElementById('r-sede').value || null, p_codigo: document.getElementById('r-cod').value || null });
-  if (error) { btn.disabled = false; avisar('err', 'No se pudo reportar: ' + error.message); return; }
+  if (error) { btn.disabled = false; avisar('err', 'No se pudo reportar: ' + msjError(error)); return; }
   if (!await cargar()) return;
   vista = 'abiertos';
   avisar('ok', 'Falla reportada.');
@@ -276,7 +279,7 @@ async function cargar() {
   ]);
   const error = abiertos.error || resueltos.error;
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudieron cargar los casos: ${esc(error.message)}</div>`;
+    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudieron cargar los casos: ${esc(msjError(error))}</div>`;
     return false;
   }
   casos = [...abiertos.data, ...resueltos.data];
@@ -303,5 +306,6 @@ async function cargar() {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

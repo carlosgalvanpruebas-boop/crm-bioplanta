@@ -17,10 +17,7 @@
 // esa sede/mes.
 // ============================================================
 
-const { createClient } = require('@supabase/supabase-js');
-
-const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const { exigirEquipo, responderFallo } = require('./_seguridad');
 
 const SEDES_VALIDAS = ['Chigorodó', 'Belén de Bajirá'];
 
@@ -33,37 +30,14 @@ function numeroOr(valor, porDefecto) {
 }
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
-  }
-
-  if (!SERVICE_ROLE_KEY) {
-    return res.status(500).json({ error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel' });
-  }
-
-  const sbAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  let sbAdmin;
 
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace('Bearer ', '').trim();
-    if (!token) return res.status(401).json({ error: 'Falta autenticación' });
-
-    const { data: userData, error: userError } = await sbAdmin.auth.getUser(token);
-    if (userError || !userData || !userData.user) {
-      return res.status(401).json({ error: 'Sesión inválida, vuelve a iniciar sesión' });
-    }
-
-    const { data: perfil, error: perfilError } = await sbAdmin
-      .from('perfiles')
-      .select('es_super_admin, nombre')
-      .eq('id', userData.user.id)
-      .single();
-
-    if (perfilError || !perfil) {
-      return res.status(403).json({ error: 'No se encontró tu perfil' });
-    }
+    // Sesión válida y perfil activo, revisados en el servidor.
+    const quien = await exigirEquipo(req, res);
+    if (!quien) return;
+    sbAdmin = quien.sbAdmin;
+    const perfil = quien.perfil, userData = { user: quien.usuario };
     // Solo Gerencia (Super Admin) define el presupuesto — a diferencia de
     // la carga de ventas/inventario, aquí no basta con ser de almacén.
     if (!perfil.es_super_admin) {
@@ -78,6 +52,8 @@ module.exports = async (req, res) => {
     if (!anio || !mes || !metas || !metas.length) {
       return res.status(400).json({ error: 'Faltan año, mes o las metas por sede' });
     }
+
+    if (!Number.isInteger(anio) || anio < 2020 || anio > 2100 || !Number.isInteger(mes) || mes < 1 || mes > 12 || metas.length > 2) return res.status(400).json({ error: 'Revisa el año, el mes y las metas' });
 
     const filas = [];
     for (const m of metas) {
@@ -112,6 +88,6 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({ ok: true, guardadas: filas.length });
   } catch (e) {
-    return res.status(500).json({ error: 'Error interno: ' + e.message });
+    return responderFallo(res, 'presupuesto', e);
   }
 };

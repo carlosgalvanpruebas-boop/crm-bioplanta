@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Proveedor</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -110,6 +110,7 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
     </div>
     <!-- Campo trampa: una persona no lo ve; los programas de spam lo llenan. -->
     <div style="position:absolute;left:-9999px" aria-hidden="true"><label>No llenar <input type="text" id="f-web" tabindex="-1" autocomplete="off"></label></div>
+    <div class="hint" style="margin-bottom:10px">Usamos estos datos solo para evaluar tu cotización y responderte. Al enviarla aceptas la <a href="politica-datos.html" target="_blank" rel="noopener">Política de tratamiento de datos</a>.</div>
     <button class="btn-save" id="btn-guardar">Enviar cotización</button>
     <div class="msg" id="msg"></div>
   </div>
@@ -177,7 +178,7 @@ document.getElementById('btn-guardar').addEventListener('click', async () => {
       archivo_url:        archivoUrl,
       observacion:        obs || null,
     });
-    if (errInsert) throw errInsert;
+    if (errInsert) { console.error(errInsert.code); throw new Error(errInsert.code === 'P0001' ? errInsert.message : 'No se pudo enviar. Intenta de nuevo o comunícate con la tienda.'); }
 
     showMsg('✅ ¡Cotización enviada! Gracias por tu tiempo.', 'ok');
     document.getElementById('f-nombre').value = '';

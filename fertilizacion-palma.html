@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Fertilización de Palma</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--gris:#f0f4f0;--texto:#1a2e1a;--beige:#e6ceab;--beige-lt:#f4e9d9;--vino:#984745;--vino-lt:#f3e9e9}
@@ -183,6 +183,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -313,7 +316,7 @@ async function renderPendientes() {
 
   const sinVincularHtml = sinVincular.length === 0 ? '' : `
     <div class="pend-sinvincular">
-      <b>⚠️ ${sinVincular.length} ciclo(s) de "${mesHoy}" pertenecen a planes sin vincular a un predio todavía</b> (ej. Pedro Cobos de Bajiraceites) — vincúlalos desde Supabase para que aparezcan aquí con su ficha completa.
+      <b>⚠️ ${sinVincular.length} ciclo(s) de "${mesHoy}" pertenecen a planes sin vincular a un predio todavía</b> — vincúlalos desde Supabase para que aparezcan aquí con su ficha completa.
     </div>`;
 
   document.getElementById('app').innerHTML = `
@@ -557,7 +560,7 @@ document.getElementById('m-guardar').addEventListener('click', async () => {
       await abrirProductor(productorActual.id);
     }, 900);
   } catch (e) {
-    msgEl.className = 'msg err'; msgEl.textContent = '❌ ' + (e.message || 'Error al guardar');
+    msgEl.className = 'msg err'; msgEl.textContent = '❌ ' + (msjError(e) || 'Error al guardar');
   } finally {
     btn.disabled = false; btn.textContent = 'Guardar';
   }
@@ -579,7 +582,7 @@ async function guardarPalmas() {
     }));
     await abrirProductor(productorActual.id);
   } catch (e) {
-    alert('❌ No se pudo guardar el número de palmas: ' + (e.message || e));
+    alert('❌ No se pudo guardar el número de palmas: ' + msjError(e));
     btn.disabled = false; btn.textContent = 'Guardar';
   }
 }
@@ -629,7 +632,7 @@ document.getElementById('lote-guardar').addEventListener('click', async () => {
       await abrirProductor(productorActual.id);
     }, 900);
   } catch (e) {
-    msgEl.className = 'msg err'; msgEl.textContent = '❌ ' + (e.message || 'Error al guardar');
+    msgEl.className = 'msg err'; msgEl.textContent = '❌ ' + (msjError(e) || 'Error al guardar');
   } finally {
     btn.disabled = false; btn.textContent = 'Guardar';
   }
@@ -654,7 +657,7 @@ document.getElementById('lote-guardar').addEventListener('click', async () => {
 
   const { data, error } = await sb.from('productores_palma').select('*').order('predio');
   if (error) {
-    document.getElementById('app').innerHTML = `<div class="empty">No se pudo cargar la base de productores de palma. Es posible que tu usuario no tenga permiso asignado.<br><br>${esc(error.message)}</div>`;
+    document.getElementById('app').innerHTML = `<div class="empty">No se pudo cargar la base de productores de palma. Es posible que tu usuario no tenga permiso asignado.<br><br>${esc(msjError(error))}</div>`;
     return;
   }
   productores = data || [];
@@ -662,5 +665,6 @@ document.getElementById('lote-guardar').addEventListener('click', async () => {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Cartera clientes</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--vbg:#eaefeb;--vino:#984745}
@@ -41,6 +41,9 @@ iframe{border:none;width:100%;display:block}
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,9 +67,10 @@ function fmtFechaHora(iso) {
   }
 
   const esSuperAdmin = perfil.es_super_admin;
+  // Módulo completo, o parcial con este submódulo marcado en el Panel de Accesos.
+  const tiene = (m, s) => (permisos || []).some(p => p.modulo === m && (p.nivel === 'completo' || (p.nivel === 'parcial' && (p.submodulos_parciales || []).includes(s))));
   const nivel1 = (permisos || []).find(p => p.modulo === 1)?.nivel || 'inactivo';
-  const nivel2 = (permisos || []).find(p => p.modulo === 2)?.nivel || 'inactivo';
-  const autorizado = esSuperAdmin || nivel1 !== 'inactivo' || nivel2 !== 'inactivo';
+  const autorizado = esSuperAdmin || nivel1 === 'completo' || tiene(2, '2.4') || tiene(3, '3.2');
   if (!autorizado) {
     document.getElementById('wrap').innerHTML = '<div class="loading">No tienes permiso para ver este módulo.</div>';
     return;
@@ -75,7 +79,7 @@ function fmtFechaHora(iso) {
   const { data, error } = await sb.from('cartera_informe').select('html, actualizado_en, actualizado_por').eq('id', 1).maybeSingle();
 
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudo cargar el informe: ${esc(error.message)}</div>`;
+    document.getElementById('wrap').innerHTML = `<div class="loading">No se pudo cargar el informe: ${esc(msjError(error))}</div>`;
     return;
   }
 
@@ -93,8 +97,10 @@ function fmtFechaHora(iso) {
   document.getElementById('hdr-actualizado').textContent =
     `Actualizado ${fmtFechaHora(data.actualizado_en)}${data.actualizado_por ? ' · ' + data.actualizado_por : ''}`;
 
+  // Sin "allow-same-origin": el informe es un archivo que alguien sube y no debe
+  // poder leer la sesión de quien lo abre.
   const iframe = document.createElement('iframe');
-  iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  iframe.setAttribute('sandbox', 'allow-scripts allow-modals allow-downloads');
   iframe.style.height = (window.innerHeight - 54) + 'px';
   document.getElementById('wrap').innerHTML = '';
   document.getElementById('wrap').appendChild(iframe);
@@ -104,5 +110,6 @@ function fmtFechaHora(iso) {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

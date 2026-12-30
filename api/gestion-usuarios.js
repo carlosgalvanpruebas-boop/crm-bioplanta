@@ -13,44 +13,30 @@
 // Super Administrador. Si no lo es, rechaza la solicitud.
 // ============================================================
 
-const { createClient } = require('@supabase/supabase-js');
+const { exigirEquipo, responderFallo } = require('./_seguridad');
 
-const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SEDES = ['Chigorodó', 'Belén de Bajirá', 'Ambas'];
+const MENSAJE_CLAVE = 'La contraseña debe tener al menos 10 caracteres, con letras y números, y no ser una clave común';
+const claveSegura = c => { c = String(c || ''); return c.length >= 10 && c.length <= 72 && /[a-záéíóúñ]/i.test(c) && /\d/.test(c) && !/^(bioplanta|agrotienda|chigorodo|bajira|password|contrase|qwerty|123456)/i.test(c); };
+
+// Un administrador no puede tocar la cuenta de otro administrador.
+async function esAjenoYAdmin(sbAdmin, id, miId) {
+  if (id === miId) return false;
+  const { data } = await sbAdmin.from('perfiles').select('es_super_admin').eq('id', id).maybeSingle();
+  return !!(data && data.es_super_admin);
+}
+const anotar = (sbAdmin, quien, accion, registro) => sbAdmin.from('registro_seguridad').insert({ quien, accion, tabla: 'usuarios', registro }).then(() => {}, () => {});
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
-  }
-
-  if (!SERVICE_ROLE_KEY) {
-    return res.status(500).json({ error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel' });
-  }
-
-  const sbAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  let sbAdmin;
 
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace('Bearer ', '').trim();
-    if (!token) return res.status(401).json({ error: 'Falta autenticación' });
-
-    // Verificar quién hace la llamada
-    const { data: userData, error: userError } = await sbAdmin.auth.getUser(token);
-    if (userError || !userData || !userData.user) {
-      return res.status(401).json({ error: 'Sesión inválida, vuelve a iniciar sesión' });
-    }
-
-    const { data: perfilQuienLlama, error: perfilError } = await sbAdmin
-      .from('perfiles')
-      .select('es_super_admin')
-      .eq('id', userData.user.id)
-      .single();
-
-    if (perfilError || !perfilQuienLlama || !perfilQuienLlama.es_super_admin) {
-      return res.status(403).json({ error: 'Solo el Super Administrador puede hacer esto' });
-    }
+    // Sesión válida y perfil activo, revisados en el servidor.
+    const quien = await exigirEquipo(req, res);
+    if (!quien) return;
+    sbAdmin = quien.sbAdmin;
+    if (!quien.perfil.es_super_admin) return res.status(403).json({ error: 'Solo el Super Administrador puede hacer esto' });
+    const userData = { user: quien.usuario };
 
     const body = req.body || {};
     const accion = body.accion;
@@ -64,8 +50,11 @@ module.exports = async (req, res) => {
       if (!email || !password || !nombre || !cargo || !sede) {
         return res.status(400).json({ error: 'Faltan datos del nuevo empleado' });
       }
-      if (String(password).length < 6) {
-        return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || String(nombre).length > 100 || String(cargo).length > 100 || !SEDES.includes(sede)) {
+        return res.status(400).json({ error: 'Revisa el correo, el nombre, el cargo y la sede' });
+      }
+      if (!claveSegura(password)) {
+        return res.status(400).json({ error: MENSAJE_CLAVE });
       }
 
       const { data: nuevoUsuario, error: createError } = await sbAdmin.auth.admin.createUser({
@@ -75,7 +64,7 @@ module.exports = async (req, res) => {
       });
 
       if (createError) {
-        return res.status(400).json({ error: 'No se pudo crear el usuario: ' + createError.message });
+        return res.status(400).json({ error: /already|registered|exists/i.test(createError.message) ? 'Ese correo ya tiene usuario' : 'No se pudo crear el usuario. Revisa el correo.' });
       }
 
       const nuevoId = nuevoUsuario.user.id;
@@ -93,9 +82,10 @@ module.exports = async (req, res) => {
         // Si falla crear el perfil, se deshace la creación del usuario
         // para no dejar un usuario de acceso "huérfano" sin perfil.
         await sbAdmin.auth.admin.deleteUser(nuevoId);
-        return res.status(400).json({ error: 'No se pudo crear el perfil: ' + perfilInsertError.message });
+        return res.status(400).json({ error: 'No se pudo crear el perfil' });
       }
 
+      await anotar(sbAdmin, quien.perfil.nombre, 'crear usuario', nuevoId);
       return res.status(200).json({ ok: true, id: nuevoId });
     }
 
@@ -112,10 +102,12 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: 'No puedes eliminar tu propio usuario' });
       }
 
+      if (await esAjenoYAdmin(sbAdmin, id, userData.user.id)) return res.status(403).json({ error: 'No puedes eliminar a otro administrador' });
       const { error: deleteError } = await sbAdmin.auth.admin.deleteUser(id);
       if (deleteError) {
-        return res.status(400).json({ error: 'No se pudo eliminar: ' + deleteError.message });
+        return res.status(400).json({ error: 'No se pudo eliminar el usuario' });
       }
+      await anotar(sbAdmin, quien.perfil.nombre, 'eliminar usuario', id);
       return res.status(200).json({ ok: true });
     }
 
@@ -125,19 +117,21 @@ module.exports = async (req, res) => {
     if (accion === 'resetear_password') {
       const { id, password } = body;
       if (!id || !password) return res.status(400).json({ error: 'Faltan datos' });
-      if (String(password).length < 6) {
-        return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
+      if (!claveSegura(password)) {
+        return res.status(400).json({ error: MENSAJE_CLAVE });
       }
 
+      if (await esAjenoYAdmin(sbAdmin, id, userData.user.id)) return res.status(403).json({ error: 'No puedes cambiar la clave de otro administrador' });
       const { error: updateError } = await sbAdmin.auth.admin.updateUserById(id, { password });
       if (updateError) {
-        return res.status(400).json({ error: 'No se pudo cambiar la contraseña: ' + updateError.message });
+        return res.status(400).json({ error: 'No se pudo cambiar la contraseña' });
       }
+      await anotar(sbAdmin, quien.perfil.nombre, 'restablecer clave', id);
       return res.status(200).json({ ok: true });
     }
 
     return res.status(400).json({ error: 'Acción no reconocida' });
   } catch (e) {
-    return res.status(500).json({ error: 'Error interno: ' + e.message });
+    return responderFallo(res, 'usuarios', e);
   }
 };

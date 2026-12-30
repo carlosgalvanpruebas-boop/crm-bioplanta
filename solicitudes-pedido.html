@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Solicitudes de pedido</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -115,11 +115,23 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Solo se abren adjuntos guardados en el almacenamiento del CRM.
-const enlace = u => String(u || '').startsWith(SUPABASE_URL + '/storage/v1/object/') ? esc(u) : '#';
+// El archivo es privado: cada vez que se abre se pide un enlace que vence en 5 minutos.
+const rutaAdjunto = u => (String(u || '').match(/\/cotizaciones-proveedor\/([A-Za-z0-9_.-]+)$/) || [])[1] || '';
+document.addEventListener('click', async ev => {
+  const a = ev.target.closest('[data-adjunto]'); if (!a) return;
+  ev.preventDefault();
+  const v = window.open('', '_blank');
+  const { data, error } = await sb.storage.from('cotizaciones-proveedor').createSignedUrl(a.dataset.adjunto, 300);
+  if (error || !data) { if (v) v.close(); alert('No se pudo abrir el archivo.'); return; }
+  if (v) { v.opener = null; v.location = data.signedUrl; } else window.location.href = data.signedUrl;
+});
 
 let miId = null;
 let miPerfil = null;
@@ -225,7 +237,7 @@ async function crearDirecta() {
   });
 
   if (error) {
-    msg.textContent = 'No se pudo crear: ' + error.message;
+    msg.textContent = 'No se pudo crear: ' + msjError(error);
     msg.className = 'msg err'; msg.style.display = 'block';
     return;
   }
@@ -241,7 +253,7 @@ async function renderPorSubir() {
 
   const { data, error } = await sb.from('solicitudes_pedido').select('*').eq('estado', 'pendiente_subir').order('created_at', { ascending: true });
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(error.message)}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(msjError(error))}</div></div>`;
     return;
   }
 
@@ -277,7 +289,7 @@ async function marcarSubidoSap(id) {
     numero_pedido: numeroPedido || null,
   }).eq('id', id);
 
-  if (error) { alert('No se pudo actualizar: ' + error.message); return; }
+  if (error) { alert('No se pudo actualizar: ' + msjError(error)); return; }
   await renderPorSubir();
 }
 
@@ -289,7 +301,7 @@ async function renderPorTramitar() {
 
   const { data, error } = await sb.from('solicitudes_pedido').select('*').eq('estado', 'subido_sap').order('fecha_subida_sap', { ascending: true });
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(error.message)}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(msjError(error))}</div></div>`;
     return;
   }
 
@@ -324,7 +336,7 @@ async function marcarOrdenEnviada(id) {
     numero_orden_compra: numeroOrden || null,
   }).eq('id', id);
 
-  if (error) { alert('No se pudo actualizar: ' + error.message); return; }
+  if (error) { alert('No se pudo actualizar: ' + msjError(error)); return; }
   await renderPorTramitar();
 }
 
@@ -336,7 +348,7 @@ async function renderHistorial() {
 
   const { data, error } = await sb.from('solicitudes_pedido').select('*').order('created_at', { ascending: false });
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(error.message)}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">${esc(msjError(error))}</div></div>`;
     return;
   }
 
@@ -419,7 +431,7 @@ function tarjetaSolicitud(s, modo) {
         </div>
       </div>
       ${s.observacion ? `<div class="rep-motivo">${esc(s.observacion)}</div>` : ''}
-      ${cot ? `<div class="rep-motivo"><a href="${enlace(cot.archivo_url)}" target="_blank" class="btn-mini btn-ver" style="text-decoration:none;display:inline-block">📎 Ver cotización</a></div>` : ''}
+      ${cot ? `<div class="rep-motivo"><a href="#" data-adjunto="${rutaAdjunto(cot.archivo_url)}" class="btn-mini btn-ver" style="text-decoration:none;display:inline-block">📎 Ver cotización</a></div>` : ''}
       ${timeline}
       ${acciones}
     </div>
@@ -473,5 +485,6 @@ function tarjetaSolicitud(s, modo) {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

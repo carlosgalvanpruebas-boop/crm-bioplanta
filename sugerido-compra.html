@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Sugerido de compra</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -133,11 +133,23 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Solo se abren adjuntos guardados en el almacenamiento del CRM.
-const enlace = u => String(u || '').startsWith(SUPABASE_URL + '/storage/v1/object/') ? esc(u) : '#';
+// El archivo es privado: cada vez que se abre se pide un enlace que vence en 5 minutos.
+const rutaAdjunto = u => (String(u || '').match(/\/cotizaciones-proveedor\/([A-Za-z0-9_.-]+)$/) || [])[1] || '';
+document.addEventListener('click', async ev => {
+  const a = ev.target.closest('[data-adjunto]'); if (!a) return;
+  ev.preventDefault();
+  const v = window.open('', '_blank');
+  const { data, error } = await sb.storage.from('cotizaciones-proveedor').createSignedUrl(a.dataset.adjunto, 300);
+  if (error || !data) { if (v) v.close(); alert('No se pudo abrir el archivo.'); return; }
+  if (v) { v.opener = null; v.location = data.signedUrl; } else window.location.href = data.signedUrl;
+});
 
 let miId = null;
 let miPerfil = null;
@@ -241,7 +253,7 @@ function renderReportar() {
     btn.disabled = false; btn.textContent = 'Enviar reporte';
 
     if (error) {
-      msg.textContent = 'No se pudo enviar: ' + error.message;
+      msg.textContent = 'No se pudo enviar: ' + msjError(error);
       msg.className = 'msg err'; msg.style.display = 'block';
       return;
     }
@@ -280,7 +292,7 @@ async function renderMisReportes() {
   cache.misReportes = data || [];
 
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudieron cargar los reportes: ${esc(error.message)}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudieron cargar los reportes: ${esc(msjError(error))}</div></div>`;
     return;
   }
 
@@ -323,7 +335,7 @@ async function renderBandeja() {
 
   const { data, error } = await sb.from('reportes_compra').select('*').order('created_at', { ascending: false });
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudo cargar: ${esc(error.message)}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudo cargar: ${esc(msjError(error))}</div></div>`;
     return;
   }
   cache.bandeja = data || [];
@@ -417,7 +429,7 @@ function renderPanelCotizaciones(reporte, cots) {
             ${!soloLectura && cots.length > 1 ? `<input type="radio" name="sel-${reporte.id}" value="${v.id}" ${v.ganadora ? 'checked' : ''}>` : ''}
             <span>${esc(c.proveedor_nombre)} — ${esc(c.producto_servicio)} — ${fmtCOP(c.valor_cotizado)}${marcada}</span>
           </div>
-          <a href="${enlace(c.archivo_url)}" target="_blank" class="btn-mini btn-vincular" style="text-decoration:none">📎 Ver archivo</a>
+          <a href="#" data-adjunto="${rutaAdjunto(c.archivo_url)}" class="btn-mini btn-vincular" style="text-decoration:none">📎 Ver archivo</a>
         </div>
       `;
     });
@@ -474,7 +486,7 @@ async function renderCotizaciones() {
   ]);
 
   if (error) {
-    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudo cargar: ${esc(error.message)}</div></div>`;
+    document.getElementById('wrap').innerHTML = `<div class="card"><div class="msg err" style="display:block">No se pudo cargar: ${esc(msjError(error))}</div></div>`;
     return;
   }
 
@@ -516,7 +528,7 @@ function pintarListaCotizaciones() {
           <div class="cot-list-meta">${fmtCOP(c.valor_cotizado)} · ${esc(c.sede || 'Ambas')} · ${fmtFecha(c.created_at)} · ${usos ? `usada en ${usos} pedido${usos > 1 ? 's' : ''}` : 'sin usar todavía'}</div>
         </div>
         <div class="cot-list-btns">
-          <a href="${enlace(c.archivo_url)}" target="_blank" class="btn-mini btn-vincular" style="text-decoration:none">📎 Ver</a>
+          <a href="#" data-adjunto="${rutaAdjunto(c.archivo_url)}" class="btn-mini btn-vincular" style="text-decoration:none">📎 Ver</a>
           ${esSuperAdmin ? `<button class="btn-mini btn-eliminar" onclick="eliminarCotizacion('${c.id}')">🗑️ Eliminar</button>` : ''}
         </div>
       </div>
@@ -532,7 +544,7 @@ async function eliminarCotizacion(id) {
     if (error.code === '23503') {
       alert('No se puede eliminar: esta cotización ya está usada en una solicitud de pedido real (1.7), así que queda protegida para no perder ese historial.');
     } else {
-      alert('No se pudo eliminar: ' + error.message);
+      alert('No se pudo eliminar: ' + msjError(error));
     }
     return;
   }
@@ -551,7 +563,7 @@ async function vincularCotizacion(reporteId) {
   if (!cotId) { alert('Elige una cotización primero.'); return; }
 
   const { error } = await sb.from('cotizacion_reporte').insert({ cotizacion_id: cotId, reporte_compra_id: reporteId });
-  if (error) { alert('No se pudo vincular: ' + error.message); return; }
+  if (error) { alert('No se pudo vincular: ' + msjError(error)); return; }
 
   await renderBandeja();
 }
@@ -621,7 +633,7 @@ async function autorizarReporte(reporteId) {
   ]);
   const fallo = resultados.find(r => r.error);
   if (fallo) {
-    alert('No se pudo autorizar: ' + fallo.error.message);
+    alert('No se pudo autorizar: ' + msjError(fallo.error));
     if (btn) { btn.disabled = false; btn.textContent = '✅ Autorizar'; }
     return;
   }
@@ -644,7 +656,7 @@ async function autorizarReporte(reporteId) {
     creado_por: session.user.id,
   });
   if (errSolicitud) {
-    alert('El reporte quedó autorizado, pero no se pudo crear automáticamente la solicitud de pedido (1.7): ' + errSolicitud.message);
+    alert('El reporte quedó autorizado, pero no se pudo crear automáticamente la solicitud de pedido (1.7): ' + msjError(errSolicitud));
   }
 
   await renderBandeja();
@@ -657,12 +669,13 @@ async function rechazarReporte(reporteId) {
   const justificacion = justificacionEl ? justificacionEl.value.trim() : '';
   const { data: { session } } = await sb.auth.getSession();
 
-  await sb.from('reportes_compra').update({
+  const { error } = await sb.from('reportes_compra').update({
     estado: 'rechazado',
     autorizado_por: session.user.id,
     fecha_autorizacion: new Date().toISOString(),
     justificacion: justificacion || null,
   }).eq('id', reporteId);
+  if (error) { alert('No se pudo rechazar: ' + msjError(error)); return; }
 
   await renderBandeja();
 }
@@ -707,5 +720,6 @@ async function rechazarReporte(reporteId) {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

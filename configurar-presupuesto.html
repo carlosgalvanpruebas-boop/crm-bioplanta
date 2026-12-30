@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Configurar presupuesto</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -75,6 +75,9 @@ button,.btn,input{border-radius:10px}
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 
 const SEDES = ['Chigorodó', 'Belén de Bajirá'];
 
@@ -132,7 +135,7 @@ async function guardar() {
     if (!resp.ok) throw new Error(json.error || 'Error al guardar');
     mensaje = { tipo: 'ok', texto: `Presupuesto de ${mesElegido} guardado correctamente.` };
   } catch (e) {
-    mensaje = { tipo: 'err', texto: e.message };
+    mensaje = { tipo: 'err', texto: msjError(e) };
   }
   cargando = false;
   render();
@@ -203,5 +206,6 @@ function render() {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

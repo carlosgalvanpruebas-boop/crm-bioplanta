@@ -40,3 +40,9 @@ Sitio interno + publico para Agrotienda Bioplanta (dos sedes: Chigorodo y Belen 
 
 ## Flujo de trabajo
 Antes de este archivo, el flujo era: Claude entrega el HTML completo -> Carlos lo pega a mano en GitHub (arrastrar y soltar) -> Vercel despliega. Eso causo incidentes (archivos pegados con contenido equivocado, archivos duplicados). Ahora el repo esta clonado localmente en el computador de Carlos y Claude puede editar archivos y hacer git commit/git push directamente -- evitar volver al flujo de copiar/pegar salvo que Carlos lo pida explicitamente.
+
+## Seguridad (29-dic-2026)
+- Lista de revision: `revisar-antes-de-lanzar.md`. Funciones nuevas en `api/` usan `exigirEquipo` y `responderFallo` de `api/_seguridad.js`; pantallas nuevas usan `esc()`, `msjError()` y cargan `comun.js`.
+- Tablas nuevas: RLS + regla por `puede(modulo, array['submodulo'])`, `administra_datos()` o `es_admin_activo()` (fase57).
+- Dominios externos nuevos (librerias, imagenes, APIs) hay que agregarlos al Content-Security-Policy de `vercel.json` o el navegador los bloquea.
+- Las cotizaciones son privadas: se abren con enlace temporal (`data-adjunto`), nunca con la URL publica.

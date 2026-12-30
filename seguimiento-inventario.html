@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Seguimiento de inventario</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -100,6 +100,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -228,13 +231,13 @@ async function descartarProducto(codigo_sap) {
     descartado_por_nombre: miPerfil?.nombre || null,
     descartado_en: new Date().toISOString(),
   });
-  if (error) { alert('No se pudo descartar: ' + error.message); return; }
+  if (error) { alert('No se pudo descartar: ' + msjError(error)); return; }
   await cargarDescartados();
   render();
 }
 async function restaurarProducto(codigo_sap) {
   const { error } = await sb.from('inventario_descartados').delete().eq('codigo_sap', codigo_sap);
-  if (error) { alert('No se pudo restaurar: ' + error.message); return; }
+  if (error) { alert('No se pudo restaurar: ' + msjError(error)); return; }
   await cargarDescartados();
   render();
 }
@@ -367,7 +370,7 @@ function render() {
     traerTodasLasPaginas(sb.from('vista_stock_sugerido').select('*')),
   ]);
   if (errInv) {
-    document.getElementById('wrap').innerHTML = '<div class="loading">No se pudo cargar el inventario: ' + errInv.message + '</div>';
+    document.getElementById('wrap').innerHTML = '<div class="loading">No se pudo cargar el inventario: ' + msjError(errInv) + '</div>';
     return;
   }
   const stockPorCodigo = {};
@@ -385,5 +388,6 @@ function render() {
   render();
 })();
 </script>
+<script src="comun.js" defer></script>
 </body>
 </html>

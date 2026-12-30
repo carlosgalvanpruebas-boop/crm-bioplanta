@@ -15,10 +15,7 @@
 // historial de versiones anteriores.
 // ============================================================
 
-const { createClient } = require('@supabase/supabase-js');
-
-const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const { exigirEquipo, responderFallo } = require('./_seguridad');
 
 // Tamaño máximo aceptado para el HTML (10 MB) — el reporte real pesa
 // unos cientos de KB con Chart.js embebido; este tope es solo una
@@ -26,36 +23,14 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const MAX_BYTES = 10 * 1024 * 1024;
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
-  }
-
-  if (!SERVICE_ROLE_KEY) {
-    return res.status(500).json({ error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel' });
-  }
-
-  const sbAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  let sbAdmin;
 
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace('Bearer ', '').trim();
-    if (!token) return res.status(401).json({ error: 'Falta autenticación' });
-
-    const { data: userData, error: userError } = await sbAdmin.auth.getUser(token);
-    if (userError || !userData || !userData.user) {
-      return res.status(401).json({ error: 'Sesión inválida, vuelve a iniciar sesión' });
-    }
-
-    const { data: perfil, error: perfilError } = await sbAdmin
-      .from('perfiles')
-      .select('es_super_admin, nombre')
-      .eq('id', userData.user.id)
-      .single();
-    if (perfilError || !perfil) {
-      return res.status(403).json({ error: 'No se encontró tu perfil' });
-    }
+    // Sesión válida y perfil activo, revisados en el servidor.
+    const quien = await exigirEquipo(req, res);
+    if (!quien) return;
+    sbAdmin = quien.sbAdmin;
+    const perfil = quien.perfil, userData = { user: quien.usuario };
 
     // Es información financiera sensible (saldos y mora por cliente),
     // así que se restringe a Super Admin o Módulo 2 completo — mismo
@@ -113,6 +88,6 @@ module.exports = async (req, res) => {
         mensaje: e.message,
       });
     } catch (e2) { /* no dejar que un error del log tumbe la respuesta */ }
-    return res.status(500).json({ error: 'Error interno: ' + e.message });
+    return responderFallo(res, 'cartera', e);
   }
 };

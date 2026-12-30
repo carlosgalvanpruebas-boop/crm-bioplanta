@@ -62,10 +62,10 @@
 // C19...). El único centro de costo que importa es OcrCode (punto 3).
 // ============================================================
 
-const { createClient } = require('@supabase/supabase-js');
+const { exigirEquipo, responderFallo } = require('./_seguridad');
 
-const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SEDES_VALIDAS = ['Chigorodó', 'Belén de Bajirá'];
+const MAX_FILAS = 2000; // la pantalla envía lotes de 500
 
 // Prefijo de letras al inicio de un código SAP (ej. "SEM-002" -> "SEM").
 function prefijoLetras(codigo) {
@@ -131,37 +131,14 @@ function formaPagoDe(fechaContabISO, fechaVencISO) {
 }
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
-  }
-
-  if (!SERVICE_ROLE_KEY) {
-    return res.status(500).json({ error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel' });
-  }
-
-  const sbAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  let sbAdmin;
 
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace('Bearer ', '').trim();
-    if (!token) return res.status(401).json({ error: 'Falta autenticación' });
-
-    const { data: userData, error: userError } = await sbAdmin.auth.getUser(token);
-    if (userError || !userData || !userData.user) {
-      return res.status(401).json({ error: 'Sesión inválida, vuelve a iniciar sesión' });
-    }
-
-    const { data: perfil, error: perfilError } = await sbAdmin
-      .from('perfiles')
-      .select('es_super_admin, cargo, nombre')
-      .eq('id', userData.user.id)
-      .single();
-
-    if (perfilError || !perfil) {
-      return res.status(403).json({ error: 'No se encontró tu perfil' });
-    }
+    // Sesión válida y perfil activo, revisados en el servidor.
+    const quien = await exigirEquipo(req, res);
+    if (!quien) return;
+    sbAdmin = quien.sbAdmin;
+    const perfil = quien.perfil, userData = { user: quien.usuario };
 
     const cargo = (perfil.cargo || '').toLowerCase();
     const autorizado = perfil.es_super_admin || cargo.includes('almacén') || cargo.includes('almacen');
@@ -209,6 +186,7 @@ module.exports = async (req, res) => {
     if (!filas || !filas.length) {
       return res.status(400).json({ error: 'No llegó ninguna fila para cargar' });
     }
+    if (filas.length > MAX_FILAS) return res.status(400).json({ error: 'Demasiadas filas en una sola petición' });
 
     let omitidosPorCuenta = 0;
     let omitidosPorSemilla = 0;
@@ -227,7 +205,7 @@ module.exports = async (req, res) => {
       // OcrCode) — si no reconoció una sede válida, la fila no es de la
       // agrotienda (otro centro de costo del mismo SAP) y se descarta aquí
       // también, como segunda capa de protección.
-      if (!f.sede) { omitidosPorSede++; continue; }
+      if (!SEDES_VALIDAS.includes(f.sede)) { omitidosPorSede++; continue; }
 
       if (estaCancelado(f.cancelado)) { omitidosPorCancelado++; continue; }
 
@@ -311,6 +289,6 @@ module.exports = async (req, res) => {
         mensaje: e.message,
       });
     } catch (e2) { /* no dejar que un error del log tumbe la respuesta */ }
-    return res.status(500).json({ error: 'Error interno: ' + e.message });
+    return responderFallo(res, 'ventas', e);
   }
 };

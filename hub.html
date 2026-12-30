@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Hub</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -125,7 +125,7 @@ const SUBMODULOS = {
         { id:'2.3', nombre:'Registro de ventas', href:'registro-ventas.html', listo:true },
         { id:'2.4', nombre:'Cartera clientes', href:'cartera.html', listo:true },
         { id:'2.6', nombre:'Base de datos clientes', href:'base-clientes.html', listo:true },
-        { id:'2.7', nombre:'Productores de palma', href:'productores-palma.html', listo:true },
+        { id:'2.7', nombre:'Productores de palma' },
         { id:'2.8', nombre:'Resumen inventario', href:'resumen-inventario.html', listo:true },
         { id:'2.9', nombre:'Fertilización de palma', href:'fertilizacion-palma.html', listo:true },
         { id:'2.10', nombre:'Seguimiento de clientes', href:'seguimiento-clientes.html', listo:true },
@@ -382,5 +382,6 @@ async function salir() {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

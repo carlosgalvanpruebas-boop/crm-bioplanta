@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Seguimiento de clientes | Agrotienda Bioplanta</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--beige:#e6ceab;--vino:#984745}
@@ -96,6 +96,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .gest textarea{min-height:72px;resize:vertical}
 .hist{font-size:13px;color:#444;border-top:1px solid #e3ddcf;padding-top:8px}
 .hist div{padding:3px 0}
+#archivo-tel{font-size:15px;min-height:44px;margin-top:10px;max-width:100%}
 .enlace{color:var(--v1);font-size:13px}
 @media(max-width:640px){.tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.tab{flex:0 0 auto}}
 </style>
@@ -118,6 +119,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 
 // La lista la arma la base de datos (Fase 55, función lista_seguimiento).
 // Esta pantalla la muestra y guarda cada contacto.
@@ -141,7 +145,7 @@ const RESULTADOS = {
 };
 const PAGINA = 40;
 
-let clientes = [], vista = 'dejo', filtroSede = '', busqueda = '', mensaje = '', abiertaClave = null, historial = [], mostrar = PAGINA, miNombre = '', alcance = null, veAlertas = false;
+let clientes = [], vista = 'dejo', filtroSede = '', busqueda = '', mensaje = '', abiertaClave = null, historial = [], mostrar = PAGINA, miNombre = '', alcance = null, veAlertas = false, puedeCargar = false, cargaAbierta = false;
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtMoneda = n => '$' + Math.round(n || 0).toLocaleString('es-CO');
@@ -176,6 +180,7 @@ function htmlGestion(c) {
       <label>Resultado<select name="resultado" required><option value="">Elegir...</option>${Object.entries(RESULTADOS).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
       <label>Volver a llamar el<input type="date" name="proxima" min="${enDias(1)}" max="${enDias(365)}"></label>
       <label>Teléfono${c.telefono ? ' (si cambió)' : ''}<input type="tel" name="telefono" inputmode="tel" placeholder="${esc(c.telefono || 'Celular')}"></label>
+      <label>¿Autoriza recibir WhatsApp de la agrotienda?<select name="autoriza"><option value="">${c.acepta_whatsapp ? 'Ya autorizó' : 'No se le preguntó'}</option><option value="si">Sí autoriza</option><option value="no">No autoriza</option></select></label>
     </div>
     <label>Nota<textarea name="nota" maxlength="1000" placeholder="Qué dijo, qué necesita o por qué no volvió"></textarea></label>
     <div class="acc"><button class="btn" type="submit">Guardar contacto</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div>
@@ -232,7 +237,45 @@ function render() {
       ${lista.length ? lista.slice(0, mostrar).map(htmlCliente).join('') : `<div class="caso">${VISTAS[vista][3]}</div>`}
       ${lista.length > mostrar ? `<div class="acc"><button class="btn sec" data-mas>Ver más (${lista.length - mostrar})</button></div>` : ''}
     </div>
+    ${puedeCargar ? `<details class="card" id="carga" ${cargaAbierta ? 'open' : ''}><summary>Cargar teléfonos desde SAP</summary>
+      <div class="g-ayuda">Sube el Excel de socios de negocio de SAP con las columnas "Código SN" y "Teléfono 1". Solo se guarda el celular de quienes ya compraron a su nombre; lo demás no sale de tu computador.</div>
+      <input type="file" id="archivo-tel" accept=".xlsx,.xls" aria-label="Archivo de Excel"><div id="msg-tel" role="status"></div></details>` : ''}
     ${veAlertas ? '<a class="enlace" href="alertas-clientes.html">Ver también qué producto dejó de llevar cada cliente</a>' : ''}`;
+}
+
+// Lee el Excel aquí mismo y envía solo código y celular.
+const CDN_XLSX = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+const esTel = h => /tel[eé]?fono|celular|m[oó]vil/i.test(h), esCod = h => /c[oó]digo sn|c[oó]digo de (cliente|socio)|id_cliente|cardcode|c[eé]dula|^nit$/i.test(h);
+async function leerTelefonos(archivo) {
+  if (!window.XLSX) await new Promise((ok, mal) => { const e = document.createElement('script'); e.src = CDN_XLSX; e.onload = ok; e.onerror = () => mal(new Error('No se pudo abrir el lector de Excel. Revisa el internet.')); document.head.append(e); });
+  const datos = await archivo.arrayBuffer(), filasDe = (wb, h) => XLSX.utils.sheet_to_json(wb.Sheets[h], { header: 1, defval: '' });
+  const vista = XLSX.read(datos, { type: 'array', sheetRows: 10 });
+  for (const hoja of vista.SheetNames) {
+    const fila = filasDe(vista, hoja).findIndex(r => r.some(x => esTel(String(x))) && r.some(x => esCod(String(x).trim())));
+    if (fila < 0) continue;
+    const todo = filasDe(XLSX.read(datos, { type: 'array', sheets: hoja }), hoja), enc = todo[fila].map(x => String(x).trim());
+    const cod = enc.findIndex(esCod), tels = enc.map((h, i) => esTel(h) ? i : -1).filter(i => i >= 0), salida = [];
+    for (const r of todo.slice(fila + 1)) {
+      const t = tels.flatMap(i => String(r[i] ?? '').match(/\d[\d\s.\-]{6,}\d/g) || []).map(celular).find(Boolean);
+      if (r[cod] && t) salida.push({ c: String(r[cod]), t });
+    }
+    return salida;
+  }
+  throw new Error('No encontré las columnas "Código SN" y "Teléfono 1" en el archivo.');
+}
+async function cargarTelefonos(archivo) {
+  const m = document.getElementById('msg-tel'), avisar = (t, mal) => { m.innerHTML = `<div class="msg ${mal ? 'err' : 'ok'}" style="margin-top:12px">${esc(t)}</div>`; };
+  try {
+    avisar('Leyendo el archivo...');
+    const filas = await leerTelefonos(archivo);
+    if (!filas.length) throw new Error('El archivo no trae celulares.');
+    const { data, error } = await sb.rpc('cargar_telefonos', { p: filas });
+    if (error) throw error;
+    await cargar(); cargaAbierta = false;
+    const faltan = clientes.filter(c => abierto(c) && !c.telefono).length;
+    mensaje = `<div class="msg ok" role="status">Se guardaron ${data.guardados} teléfonos de clientes, de ${data.leidos} celulares que trae el archivo. ${plural(faltan, 'cliente por contactar sigue', 'clientes por contactar siguen')} sin teléfono.</div>`;
+    render(); window.scrollTo({ top: 0 });
+  } catch (e) { avisar('No se cargó: ' + msjError(e), true); }
 }
 
 async function cargar() {
@@ -270,7 +313,9 @@ wrap.addEventListener('input', e => {
   busqueda = e.target.value; mostrar = PAGINA; render();
   const b = document.getElementById('buscar'); b.focus(); b.setSelectionRange(busqueda.length, busqueda.length);
 });
+wrap.addEventListener('toggle', e => { if (e.target.id === 'carga') cargaAbierta = e.target.open; }, true);
 wrap.addEventListener('change', e => {
+  if (e.target.id === 'archivo-tel' && e.target.files[0]) cargarTelefonos(e.target.files[0]);
   if (e.target.id === 'sede') { filtroSede = e.target.value; mostrar = PAGINA; render(); }
   if (e.target.name === 'resultado') {
     const dias = RESULTADOS[e.target.value]?.[1], f = e.target.form.proxima;
@@ -281,11 +326,11 @@ wrap.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, btn = f.querySelector('[type=submit]'), c = clientes.find(x => x.clave === abiertaClave);
   btn.disabled = true; btn.textContent = 'Guardando...';
-  const { error } = await sb.rpc('registrar_gestion', { p_clave: c.clave, p_resultado: f.resultado.value, p_nota: f.nota.value || null, p_proxima: f.proxima.value || null, p_telefono: f.telefono.value || null });
+  const { error } = await sb.rpc('registrar_gestion', { p_clave: c.clave, p_resultado: f.resultado.value, p_nota: f.nota.value || null, p_proxima: f.proxima.value || null, p_telefono: f.telefono.value || null, p_autoriza: f.autoriza.value ? f.autoriza.value === 'si' : null });
   if (error) {
     btn.disabled = false; btn.textContent = 'Guardar contacto';
     f.querySelector('.msg')?.remove();
-    f.insertAdjacentHTML('afterbegin', `<div class="msg err" role="alert">No se guardó: ${esc(error.message)}</div>`);
+    f.insertAdjacentHTML('afterbegin', `<div class="msg err" role="alert">No se guardó: ${esc(msjError(error))}</div>`);
     return;
   }
   abiertaClave = null;
@@ -310,13 +355,15 @@ wrap.addEventListener('submit', async e => {
     if (!puede) { wrap.innerHTML = '<div class="loading">No tienes permiso para ver esta pantalla.</div>'; return; }
     miNombre = perfil.nombre || ''; alcance = alc;
     veAlertas = perfil.es_super_admin || p(2).nivel === 'completo' || parcial2;
+    puedeCargar = perfil.es_super_admin || p(2).nivel === 'completo';
     await cargar();
     render();
   } catch (e) {
-    wrap.innerHTML = `<div class="loading">No se pudo cargar el seguimiento: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="loading">No se pudo cargar el seguimiento: ${esc(msjError(e))}</div>`;
   }
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

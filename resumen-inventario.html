@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Resumen de inventario</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -124,6 +124,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -288,7 +291,7 @@ async function asignarConteoManual() {
   });
   btn.disabled = false;
   if (error) {
-    msg.textContent = 'No se pudo asignar: ' + error.message; msg.className = 'msg err'; msg.style.display = 'block';
+    msg.textContent = 'No se pudo asignar: ' + msjError(error); msg.className = 'msg err'; msg.style.display = 'block';
     return;
   }
   msg.textContent = '✅ Asignado — ya aparece en la lista de tareas.'; msg.className = 'msg ok'; msg.style.display = 'block';
@@ -306,7 +309,7 @@ async function guardarFrecuencias() {
   }));
   const { error } = await sb.from('preconteo_config').upsert(filas, { onConflict: 'sede' });
   if (error) {
-    msg.textContent = 'No se pudo guardar: ' + error.message; msg.className = 'msg err'; msg.style.display = 'block';
+    msg.textContent = 'No se pudo guardar: ' + msjError(error); msg.className = 'msg err'; msg.style.display = 'block';
     return;
   }
   filas.forEach(f => { preconteoConfig[f.sede] = f.frecuencia; });
@@ -460,7 +463,7 @@ async function guardarUnConteo(sorteoId, index) {
     tipo: 'rutinario',
     reportado_por: miId,
   });
-  if (error) { alert('No se pudo guardar: ' + error.message); return; }
+  if (error) { alert('No se pudo guardar: ' + msjError(error)); return; }
   await sb.from('sorteos_preconteo').update({ estado: 'en_proceso' }).eq('id', sorteoId).eq('estado', 'pendiente');
   sesionConteo[sorteoId].splice(index, 1);
   abrirConteo(sorteoId);
@@ -468,7 +471,7 @@ async function guardarUnConteo(sorteoId, index) {
 
 async function marcarCompletado(sorteoId) {
   const { error } = await sb.from('sorteos_preconteo').update({ estado: 'completado' }).eq('id', sorteoId);
-  if (error) { alert('No se pudo actualizar: ' + error.message); return; }
+  if (error) { alert('No se pudo actualizar: ' + msjError(error)); return; }
   renderSorteo();
 }
 
@@ -563,7 +566,7 @@ async function renderDescuadres() {
     btn.disabled = false; btn.textContent = 'Reportar descuadre';
 
     if (error) {
-      msg.textContent = 'No se pudo enviar: ' + error.message;
+      msg.textContent = 'No se pudo enviar: ' + msjError(error);
       msg.className = 'msg err'; msg.style.display = 'block';
       return;
     }
@@ -583,7 +586,7 @@ async function resolverDescuadre(id) {
     resuelto_por: miId,
     fecha_resolucion: new Date().toISOString(),
   }).eq('id', id);
-  if (error) { alert('No se pudo actualizar: ' + error.message); return; }
+  if (error) { alert('No se pudo actualizar: ' + msjError(error)); return; }
   renderDescuadres();
 }
 
@@ -631,5 +634,6 @@ async function resolverDescuadre(id) {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

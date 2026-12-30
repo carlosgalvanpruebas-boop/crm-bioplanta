@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Negociaciones activas</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--gris:#f0f4f0;--texto:#1a2e1a;--beige:#e6ceab;--beige-lt:#f4e9d9;--vino:#984745;--vino-lt:#f3e9e9}
@@ -119,6 +119,10 @@ a:focus-visible,button:focus-visible,.btn-h:focus-visible,input:focus-visible,se
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const exigir = r => { if (r.error) throw r.error; return r; };
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -257,7 +261,7 @@ function bindNueva() {
       showMsg('✅ Negociación creada', 'ok');
       setTimeout(() => { vista = 'activas'; render(); }, 900);
     } catch (e) {
-      showMsg('❌ ' + (e.message || 'Error al crear la negociación'), 'err');
+      showMsg('❌ ' + (msjError(e) || 'Error al crear la negociación'), 'err');
       btn.disabled = false;
       btn.textContent = 'Crear negociación';
     }
@@ -344,14 +348,14 @@ async function renderLista(estados) {
       if (!nota) return;
       btn.disabled = true;
       try {
-        await sb.from('negociaciones_seguimientos').insert({
+        exigir(await sb.from('negociaciones_seguimientos').insert({
           negociacion_id: id, nota, creado_por: miId, creado_por_nombre: miNombre,
-        });
-        await sb.from('negociaciones').update({ actualizado_en: new Date().toISOString() }).eq('id', id);
+        }));
+        exigir(await sb.from('negociaciones').update({ actualizado_en: new Date().toISOString() }).eq('id', id));
         logsAbiertos.add(id);
         render();
       } catch (e) {
-        alert('No se pudo guardar la nota: ' + (e.message || e));
+        alert('No se pudo guardar la nota: ' + msjError(e));
         btn.disabled = false;
       }
     });
@@ -364,15 +368,15 @@ async function renderLista(estados) {
       const motivo = window.prompt(nuevoEstado === 'ganada' ? 'Nota de cierre (opcional) — ej. valor final, detalles de la venta:' : 'Motivo de la pérdida (opcional):', '');
       if (motivo === null) return; // canceló el prompt
       try {
-        await sb.from('negociaciones').update({
+        exigir(await sb.from('negociaciones').update({
           estado: nuevoEstado,
           cerrada_en: new Date().toISOString(),
           motivo_cierre: motivo || null,
           actualizado_en: new Date().toISOString(),
-        }).eq('id', id);
+        }).eq('id', id));
         render();
       } catch (e) {
-        alert('No se pudo actualizar: ' + (e.message || e));
+        alert('No se pudo actualizar: ' + msjError(e));
       }
     });
   });
@@ -381,15 +385,15 @@ async function renderLista(estados) {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.reabrir;
       try {
-        await sb.from('negociaciones').update({
+        exigir(await sb.from('negociaciones').update({
           estado: 'abierta',
           cerrada_en: null,
           motivo_cierre: null,
           actualizado_en: new Date().toISOString(),
-        }).eq('id', id);
+        }).eq('id', id));
         render();
       } catch (e) {
-        alert('No se pudo reabrir: ' + (e.message || e));
+        alert('No se pudo reabrir: ' + msjError(e));
       }
     });
   });
@@ -422,5 +426,6 @@ document.getElementById('btn-cerradas').addEventListener('click', () => { vista 
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Carga de inventario</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -115,6 +115,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -570,7 +573,7 @@ function renderExcluidos() {
   if (puedeAdministrarExcluidos) {
     el.querySelectorAll('[data-quitar]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        await sb.from('sap_prefijos_excluidos').delete().eq('prefijo', btn.dataset.quitar);
+        { const { error } = await sb.from('sap_prefijos_excluidos').delete().eq('prefijo', btn.dataset.quitar); if (error) alert('No se guardó el cambio. Intenta de nuevo.'); }
         await cargarExcluidos();
         render();
       });
@@ -601,7 +604,7 @@ async function manejarArchivoSlot(sede, file) {
     await cargarNegativosCRM(filasCombinadas().filter(f => Number(f.cantidad) < 0).map(f => f.codigo_sap));
     render();
   } catch (e) {
-    alert('No se pudo leer el archivo: ' + e.message);
+    alert('No se pudo leer el archivo: ' + msjError(e));
   }
 }
 
@@ -632,10 +635,10 @@ function bind() {
       chk.disabled = true;
       if (chk.checked) {
         checkboxExcluir.add(p);
-        await sb.from('sap_prefijos_excluidos').upsert({ prefijo: p, motivo: 'Excluido desde la carga', creado_por: sesionActual.user.id });
+        { const { error } = await sb.from('sap_prefijos_excluidos').upsert({ prefijo: p, motivo: 'Excluido desde la carga', creado_por: sesionActual.user.id }); if (error) alert('No se guardó el cambio. Intenta de nuevo.'); }
       } else {
         checkboxExcluir.delete(p);
-        await sb.from('sap_prefijos_excluidos').delete().eq('prefijo', p);
+        { const { error } = await sb.from('sap_prefijos_excluidos').delete().eq('prefijo', p); if (error) alert('No se guardó el cambio. Intenta de nuevo.'); }
       }
       await cargarExcluidos(); // deja checkboxExcluir sincronizado con lo que quedó guardado
       render();
@@ -647,7 +650,7 @@ function bind() {
     const motivo = (document.getElementById('nuevo-motivo')?.value || '').trim() || null;
     if (!prefijo) { alert('Escribe el código del grupo a excluir.'); return; }
     const { error } = await sb.from('sap_prefijos_excluidos').upsert({ prefijo, motivo, creado_por: sesionActual.user.id });
-    if (error) { alert('No se pudo agregar: ' + error.message); return; }
+    if (error) { alert('No se pudo agregar: ' + msjError(error)); return; }
     await cargarExcluidos();
     render();
   });
@@ -689,7 +692,7 @@ function bind() {
         await cargarNegativosCRM();
       }
     } catch (e) {
-      mensajeResultado = `<div class="msg err">❌ Error de red: ${esc(e.message)}</div>`;
+      mensajeResultado = `<div class="msg err">❌ Error de red: ${esc(msjError(e))}</div>`;
     }
     render();
     cargarHistorial();
@@ -747,5 +750,6 @@ async function cargarHistorial() {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

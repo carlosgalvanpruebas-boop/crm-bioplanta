@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Iniciar sesión</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a}
@@ -79,8 +79,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
   </form>
   <div class="msg err" id="msg"></div>
 
-  <div class="separador">o</div>
-  <button class="btn-ms" id="btn-microsoft" type="button">
+  <!-- Oculto hasta activar Microsoft en Supabase (docs/activar-login-microsoft.md): quitar los dos "hidden". -->
+  <div class="separador" hidden style="display:none">o</div>
+  <button class="btn-ms" hidden style="display:none" id="btn-microsoft" type="button">
     <svg width="16" height="16" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
     Continuar con Microsoft
   </button>
@@ -111,6 +112,25 @@ const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// Captcha gratuito de Cloudflare (Turnstile). Se activa pegando aquí la clave
+// PÚBLICA del sitio y la secreta en Supabase; pasos en revisar-antes-de-lanzar.md.
+const TURNSTILE_SITEKEY = '';
+const fichas = {}, cuadros = {};
+if (TURNSTILE_SITEKEY) {
+  window.listoTurnstile = () => ['login', 'recuperar'].forEach(n => {
+    const caja = document.createElement('div'); document.getElementById('form-' + n).insertBefore(caja, document.querySelector('#form-' + n + ' .btn'));
+    cuadros[n] = turnstile.render(caja, { sitekey: TURNSTILE_SITEKEY, language: 'es', callback: t => { fichas[n] = t; }, 'expired-callback': () => { fichas[n] = ''; } });
+  });
+  const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=listoTurnstile'; document.head.appendChild(sc);
+}
+const otraFicha = n => { fichas[n] = ''; if (window.turnstile) turnstile.reset(cuadros[n]); };
+
+// Pausa tras 5 intentos fallidos. Frena a quien prueba claves a mano; contra
+// programas valen el límite de Supabase y el captcha.
+let intentos = { n: 0, hasta: 0 };
+try { intentos = JSON.parse(localStorage.getItem('intentos-acceso')) || intentos; } catch (e) {}
+const guardarIntentos = () => { try { localStorage.setItem('intentos-acceso', JSON.stringify(intentos)); } catch (e) {} };
+
 const form = document.getElementById('form-login');
 const btn = document.getElementById('btn-entrar');
 const msg = document.getElementById('msg');
@@ -118,22 +138,32 @@ const msg = document.getElementById('msg');
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   msg.style.display = 'none';
+  if (Date.now() < intentos.hasta) {
+    msg.textContent = `Demasiados intentos. Espera ${Math.ceil((intentos.hasta - Date.now()) / 60000)} min o usa "¿Olvidaste tu contraseña?".`;
+    msg.style.display = 'block';
+    return;
+  }
   btn.disabled = true;
   btn.textContent = 'Entrando...';
 
   const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
 
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  const { data, error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken: fichas.login || undefined } });
 
   if (error) {
-    msg.textContent = 'Correo o contraseña incorrectos.';
+    otraFicha('login');
+    const credencial = error.status === 400;
+    if (credencial) { intentos.n++; if (intentos.n >= 5) intentos = { n: 0, hasta: Date.now() + 5 * 60000 }; guardarIntentos(); }
+    msg.textContent = error.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : credencial ? 'Correo o contraseña incorrectos.' : 'No hay conexión con el sistema. Intenta de nuevo.';
     msg.style.display = 'block';
     btn.disabled = false;
     btn.textContent = 'Entrar';
     return;
   }
 
+  intentos = { n: 0, hasta: 0 }; guardarIntentos();
+  try { localStorage.setItem('ultima-actividad', Date.now()); } catch (e) {}
   window.location.href = 'hub.html';
 });
 
@@ -160,7 +190,7 @@ btnMicrosoft.addEventListener('click', async () => {
     },
   });
   if (error) {
-    msg.textContent = 'No se pudo iniciar con Microsoft: ' + error.message;
+    msg.textContent = 'No se pudo iniciar con Microsoft.';
     msg.style.display = 'block';
     btnMicrosoft.disabled = false;
   }
@@ -195,7 +225,8 @@ formRecuperar.addEventListener('submit', async (e) => {
 
   const email = document.getElementById('email-recuperar').value.trim();
   const redirectTo = window.location.origin + '/restablecer-clave.html';
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+  await sb.auth.resetPasswordForEmail(email, { redirectTo, captchaToken: fichas.recuperar || undefined });
+  otraFicha('recuperar');
 
   btnRecuperar.disabled = false;
   btnRecuperar.textContent = 'Enviar enlace';

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Base de datos de clientes</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -99,6 +99,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,6 +112,7 @@ let filtroCat = 'todas';
 let filtroCultivo = 'todos';
 let filtroMunicipio = 'todos';
 let filtroTexto = '';
+let administra = false; // administrador o Módulo 2 completo (la base también lo exige)
 
 function fmtFecha(iso) {
   if (!iso) return '—';
@@ -148,14 +152,17 @@ function aplicarFiltros() {
   });
 }
 
+// Un texto que empieza por = + - @ Excel lo ejecuta como fórmula; se neutraliza.
+const seguroExcel = v => typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
 function exportarCSV(lista) {
+  sb.rpc('anotar_exportacion', { p_que: 'Base de clientes', p_filas: lista.length }).then(() => {});
   const cols = ['nombre','cedula','telefono','municipio','vereda','sede','area_hectareas','cultivo','productos','como_llego','whatsapp','colaboradora','creado_en'];
   const filas = [cols.join(',')];
   lista.forEach(c => {
     const fila = cols.map(col => {
       let v = c[col];
       if (Array.isArray(v)) v = v.join(' / ');
-      v = v === null || v === undefined ? '' : String(v);
+      v = v === null || v === undefined ? '' : seguroExcel(String(v));
       v = v.replace(/"/g, '""');
       return `"${v}"`;
     });
@@ -193,6 +200,7 @@ function render() {
           ${c.cultivo ? `<span class="dato">🌾 ${esc(c.cultivo)}</span>` : ''}
           ${c.area_hectareas != null ? `<span class="dato">📐 ${c.area_hectareas} ha</span>` : ''}
           ${c.acepta_datos ? '' : `<span class="sin-dato">⚠️ Sin autorización</span>`}
+          ${administra ? `<button class="btn-exp" data-datos="${esc(c.id)}">Datos y autorización</button>` : ''}
         </div>
       </div>
     `;
@@ -200,7 +208,7 @@ function render() {
 
   document.getElementById('wrap').innerHTML = `
     <div class="aviso">
-      ℹ️ Esta pantalla es de solo consulta — el registro diario de clientes se hace desde 1.1 en Mostrador. La sede se empezó a guardar automáticamente desde ahora (19-ago); los registros más antiguos se clasificaron cruzando el nombre de quien atendió, así que algunos pueden quedar "Sin sede" si ese cruce no fue posible.
+      ℹ️ El registro diario de clientes se hace desde 1.1 en Mostrador. Desde "Datos y autorización" se corrigen datos y se atienden las solicitudes del cliente (Ley 1581). La sede se empezó a guardar automáticamente desde ahora (19-ago); los registros más antiguos se clasificaron cruzando el nombre de quien atendió, así que algunos pueden quedar "Sin sede" si ese cruce no fue posible.
     </div>
     <div class="indicadores">
       <div class="ind"><b>${clientes.length}</b><span>Total registros</span></div>
@@ -231,11 +239,55 @@ function render() {
         <option value="todos">Todo municipio</option>
         ${municipios.map(m => `<option value="${esc(m)}" ${filtroMunicipio===m?'selected':''}>${esc(m)}</option>`).join('')}
       </select>
-      <input type="text" placeholder="Buscar nombre, cédula o teléfono..." value="${esc(filtroTexto)}" oninput="filtroTexto=this.value; render()">
+      <input type="text" placeholder="Buscar nombre, cédula o teléfono..." value="${esc(filtroTexto)}" id="buscar" maxlength="100" oninput="filtroTexto=this.value; render(); const q=document.getElementById('buscar'); q.focus(); q.setSelectionRange(q.value.length,q.value.length)">
       <button class="btn-exp" onclick="exportarCSV(aplicarFiltros())">⬇️ Exportar CSV</button>
     </div>
     <div class="card">${filasHtml}</div>
   `;
+}
+
+// ── Derechos del titular: ver, corregir, quitar publicidad y eliminar ────────
+const CAMPOS = [['nombre', 'Nombre', 150], ['telefono', 'Teléfono', 20], ['cedula', 'Cédula', 15], ['municipio', 'Municipio', 100], ['vereda', 'Vereda', 100], ['cultivo', 'Cultivo', 100]];
+const EVENTOS = { autoriza: 'Autorizó', cambia: 'Cambió su autorización', retira_publicidad: 'Retiró la publicidad', retira_todo: 'Retiró la autorización', elimina: 'Pidió eliminar' };
+async function abrirDatos(id) {
+  const c = clientes.find(x => String(x.id) === id); if (!c) return;
+  const { data: hist } = await sb.from('autorizaciones_datos').select('evento, publicidad, version_politica, registrado_por, creado_en').eq('cliente_id', id).order('creado_en', { ascending: false });
+  const d = document.createElement('dialog');
+  d.setAttribute('aria-label', 'Datos de ' + (c.nombre || 'cliente'));
+  d.style.cssText = 'margin:auto;border:none;border-radius:14px;padding:20px;width:min(520px,94vw);max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25)';
+  d.innerHTML = `<h2 style="font-size:17px;margin:0 0 12px">${esc(c.nombre || 'Sin nombre')}</h2>
+    ${CAMPOS.map(([k, t, m]) => `<label style="display:block;font-size:12.5px;margin-bottom:8px">${t}<input data-c="${k}" maxlength="${m}" value="${esc(c[k])}" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font:inherit;box-sizing:border-box"></label>`).join('')}
+    <div style="font-size:12.5px;margin:12px 0"><b>Autorización</b><br>${(hist || []).length ? hist.map(h => `${fmtFecha(h.creado_en)}: ${EVENTOS[h.evento] || esc(h.evento)} · publicidad ${h.publicidad ? 'sí' : 'no'} · política ${esc(h.version_politica || 'sin versión')} · registró ${esc(h.registrado_por)}`).join('<br>') : 'Sin soporte guardado (registro anterior al 29-dic-2026). Pídele de nuevo la autorización.'}</div>
+    <div role="status" data-msg style="font-size:12.5px;color:#a00;margin-bottom:10px"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn-exp" data-a="guardar">Guardar cambios</button>${c.whatsapp === 'si' ? '<button class="btn-exp" data-a="retira_publicidad">No quiere publicidad</button>' : ''}<button class="btn-exp" data-a="elimina">Eliminar sus datos</button><button class="btn-exp" data-a="cerrar">Cerrar</button></div>`;
+  document.body.appendChild(d); d.showModal(); d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', async ev => {
+    const a = ev.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'cerrar') { d.close(); return; }
+    let r;
+    if (a === 'guardar') {
+      const n = {}; d.querySelectorAll('[data-c]').forEach(i => { n[i.dataset.c] = i.value.trim() || null; });
+      r = await sb.from('clientes_agrotienda').update(n).eq('id', c.id).select('id');
+      if (!r.error && !r.data.length) r = { error: { message: 'No tienes permiso para corregir datos.' } };
+    } else {
+      const motivo = prompt(a === 'elimina' ? 'Se borran su registro y sus notas de seguimiento. No se puede deshacer; las facturas de SAP se conservan por ley.\n\n¿Cómo y cuándo lo pidió el cliente?' : '¿Cómo y cuándo pidió no recibir publicidad?', '');
+      if (motivo === null) return;
+      r = await sb.rpc('atender_titular', { p_id: String(c.id), p_accion: a, p_motivo: motivo });
+    }
+    if (r.error) { d.querySelector('[data-msg]').textContent = msjError(r.error); return; }
+    d.close(); await cargar();
+  });
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-datos]'); if (b) abrirDatos(b.dataset.datos); });
+
+async function cargar() {
+  const { data, error } = await sb.from('clientes_agrotienda').select('*').order('creado_en', { ascending: false });
+  if (error) {
+    document.getElementById('wrap').innerHTML = '<div class="loading">No se pudo cargar la base de clientes: ' + esc(msjError(error)) + '</div>';
+    return;
+  }
+  clientes = data || [];
+  render();
 }
 
 (async () => {
@@ -254,23 +306,21 @@ function render() {
   }
 
   const esSuperAdmin = perfil.es_super_admin;
+  // Módulo completo, o parcial con este submódulo marcado en el Panel de Accesos.
+  const tiene = (m, s) => (permisos || []).some(p => p.modulo === m && (p.nivel === 'completo' || (p.nivel === 'parcial' && (p.submodulos_parciales || []).includes(s))));
   const nivel2 = (permisos || []).find(p => p.modulo === 2)?.nivel || 'inactivo';
-  const puedeVer = esSuperAdmin || nivel2 !== 'inactivo';
+  const puedeVer = esSuperAdmin || tiene(2, '2.6');
 
   if (!puedeVer) {
     document.getElementById('wrap').innerHTML = '<div class="loading">No tienes permiso para ver este módulo.</div>';
     return;
   }
 
-  const { data, error } = await sb.from('clientes_agrotienda').select('*').order('creado_en', { ascending: false });
-  if (error) {
-    document.getElementById('wrap').innerHTML = '<div class="loading">No se pudo cargar la base de clientes: ' + error.message + '</div>';
-    return;
-  }
-  clientes = data || [];
-  render();
+  administra = esSuperAdmin || nivel2 === 'completo';
+  await cargar();
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

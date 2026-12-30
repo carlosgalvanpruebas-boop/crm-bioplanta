@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Registro de Clientes</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--gris:#f0f4f0;--texto:#1a2e1a;--beige:#e6ceab;--beige-lt:#f4e9d9;--vino:#984745;--vino-lt:#f3e9e9}
@@ -153,6 +153,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -189,6 +192,7 @@ let colaboradora     = "";
 let colaboradoraSede = "";
 let cultivoSel       = null;
 let prodsSel         = [];
+const VERSION_POLITICA = '2026-12-29'; // debe coincidir con politica-datos.html
 let consentGeneral   = null;  // 'si' | 'no' | null (sin responder) — Autorización #1, obligatoria
 let consentSensibles = "no";  // 'si' | 'no' — Autorización #2, opcional (default: no autorizo)
 let consentComs      = null;  // 'si' | 'no' | null (sin responder) — Autorización #3, obligatoria
@@ -218,15 +222,15 @@ function htmlForm() {
     <div class="sec-tag">Datos del cliente</div>
     <div class="row2">
       <div class="field"><label>Nombre completo *</label>
-        <input type="text" id="f-nom" placeholder="Juan Carlos Restrepo" autocomplete="off">
+        <input type="text" id="f-nom" maxlength="150" placeholder="Juan Carlos Restrepo" autocomplete="off">
       </div>
       <div class="field"><label>Cédula</label>
-        <input type="number" id="f-ced" placeholder="1045000000">
+        <input type="text" inputmode="numeric" maxlength="15" id="f-ced" placeholder="1045000000">
       </div>
     </div>
     <div class="row2">
       <div class="field"><label>Teléfono / WhatsApp *</label>
-        <input type="tel" id="f-tel" placeholder="300 000 0000">
+        <input type="tel" maxlength="20" id="f-tel" placeholder="300 000 0000">
       </div>
       <div class="field"><label>Municipio</label>
         <select id="f-lugar">
@@ -251,10 +255,10 @@ function htmlForm() {
     </div>
     <div class="row2">
       <div class="field"><label>Vereda</label>
-        <input type="text" id="f-vereda" placeholder="ej. La Esperanza" autocomplete="off">
+        <input type="text" maxlength="100" id="f-vereda" placeholder="ej. La Esperanza" autocomplete="off">
       </div>
       <div class="field"><label>Área que posee (hectáreas)</label>
-        <input type="number" id="f-area" placeholder="ej. 5.5" step="0.1" min="0">
+        <input type="number" id="f-area" placeholder="ej. 5.5" step="0.1" min="0" max="100000">
       </div>
     </div>
 
@@ -282,13 +286,13 @@ function htmlForm() {
       </select>
     </div>
     <div class="field"><label>Nota adicional (opcional)</label>
-      <textarea id="f-nota" rows="2" placeholder="Ej. Interesado en capacitación de fungicidas…"></textarea>
+      <textarea maxlength="1000" id="f-nota" rows="2" placeholder="Ej. Interesado en capacitación de fungicidas…"></textarea>
     </div>
 
     <div class="sec-tag" style="margin-top:20px">Autorización — Tratamiento de datos personales (Ley 1581 de 2012)</div>
     <div class="consent-box">
       <div style="font-size:12.5px;color:var(--vino);margin-bottom:14px;line-height:1.5;">
-        Manifiesto que Bioplanta me informó sobre la finalidad del tratamiento de mis datos personales y sobre mis derechos como titular, según la Ley 1581 de 2012 y el <a class="consent-link" href="#" target="_blank" rel="noopener">documento de Política de Tratamiento de Datos</a>.
+        Manifiesto que Bioplanta me informó sobre la finalidad del tratamiento de mis datos personales y sobre mis derechos como titular, según la Ley 1581 de 2012 y el <a class="consent-link" href="politica-datos.html" target="_blank" rel="noopener">documento de Política de Tratamiento de Datos</a>.
       </div>
 
       <div class="consent-item">
@@ -315,7 +319,7 @@ function htmlForm() {
         </div>
       </div>
 
-      <div class="consent-note">El titular puede revocar esta autorización en cualquier momento escribiendo a coord.comercialagro@bioplanta.co.</div>
+      <div class="consent-note">Responsable: Bioplanta Palmera para el Desarrollo S.A.S., NIT 900.614.404-2. Se usan para atenderlo, facturarle, darle asesoría y, solo si acepta el punto 3, enviarle ofertas. Puede consultar, corregir, eliminar sus datos o retirar esta autorización cuando quiera, escribiendo a coord.comercialagro@bioplanta.co o en cualquiera de las dos sedes. Los datos sensibles son opcionales.</div>
     </div>
 
     <button class="btn-save" id="btn-guardar">Guardar registro</button>
@@ -475,17 +479,27 @@ function bind() {
     if (!nombre)             { showMsg("⚠️ El nombre es obligatorio", "err"); return; }
     if (!tel)                { showMsg("⚠️ El teléfono es obligatorio", "err"); return; }
     if (!colaboradora)       { showMsg("⚠️ No se identificó tu perfil — recarga la página o avísale a Carlos", "err"); return; }
+    if (nombre.length < 3)   { showMsg("⚠️ Escribe el nombre completo", "err"); return; }
+    if (!/^\+?[0-9 ().-]{7,20}$/.test(tel)) { showMsg("⚠️ Revisa el teléfono: solo números, entre 7 y 20", "err"); return; }
+    const ced = (document.getElementById("f-ced")?.value || "").replace(/[^0-9]/g, "");
+    if (ced && (ced.length < 5 || ced.length > 12)) { showMsg("⚠️ Revisa la cédula", "err"); return; }
     if (!consentGeneral)     { showMsg("⚠️ Falta registrar la autorización #1 (tratamiento general de datos)", "err"); return; }
     if (!consentComs)        { showMsg("⚠️ Falta registrar la autorización #3 (comunicaciones comerciales)", "err"); return; }
+
+    if (consentGeneral === "no") { showMsg("El cliente no autorizó el tratamiento de sus datos, así que no se guarda nada. Puede comprar normalmente.", "err"); return; }
 
     const btn = document.getElementById("btn-guardar");
     btn.disabled = true;
     btn.textContent = "Guardando…";
 
     try {
+      const { data: iguales } = await sb.from("clientes_agrotienda").select("nombre, telefono, cedula").or(`telefono.eq."${tel}"${ced ? `,cedula.eq.${ced}` : ""}`).limit(1);
+      if (iguales && iguales.length && !confirm(`Ya existe un registro con ese teléfono o cédula: ${iguales[0].nombre}. ¿Guardar otro de todas formas?`)) {
+        btn.disabled = false; btn.textContent = "Guardar registro"; return;
+      }
       const { error } = await sb.from("clientes_agrotienda").insert({
         nombre,
-        cedula:         (document.getElementById("f-ced")?.value || "").trim() || null,
+        cedula:         ced || null,
         telefono:       tel,
         municipio:      (document.getElementById("f-lugar")?.value || "").trim() || null,
         vereda:         (document.getElementById("f-vereda")?.value || "").trim() || null,
@@ -499,6 +513,7 @@ function bind() {
         sede:            colaboradoraSede || null,
         acepta_datos:    consentGeneral === "si",
         datos_sensibles: consentSensibles === "si",
+        version_politica: VERSION_POLITICA,
       });
       if (error) throw error;
       showMsg("✅ Cliente registrado correctamente", "ok");
@@ -509,7 +524,7 @@ function bind() {
       consentComs      = null;
       setTimeout(() => render(), 2000);
     } catch(e) {
-      showMsg("❌ Error al guardar. Intenta de nuevo.", "err");
+      showMsg("❌ " + msjError(e), "err");
       btn.disabled  = false;
       btn.textContent = "Guardar registro";
     }
@@ -536,6 +551,7 @@ function bind() {
   document.getElementById("busq")?.addEventListener("input", e => {
     busqueda = e.target.value;
     render();
+    const q = document.getElementById("busq"); q.focus(); q.setSelectionRange(busqueda.length, busqueda.length);
   });
   document.getElementById("fil-colab")?.addEventListener("change", e => {
     filtColab = e.target.value;
@@ -561,9 +577,15 @@ function showMsg(txt, tipo) {
   if (!session) { window.location.href = "login.html"; return; }
 
   const { data: perfil } = await sb.from("perfiles").select("*").eq("id", session.user.id).single();
+  const { data: permisos } = await sb.from("permisos_modulo").select("*").eq("perfil_id", session.user.id);
 
   if (!perfil) {
     document.getElementById("app").innerHTML = '<div class="empty">Tu usuario no tiene un perfil configurado todavía. Pídele a Carlos que te lo cree en el Panel de Accesos.</div>';
+    return;
+  }
+
+  if (!perfil.es_super_admin && !(permisos || []).some(p => (p.modulo === 1 && (p.nivel === "completo" || (p.nivel === "parcial" && (p.submodulos_parciales || []).includes("1.1")))) || (p.modulo === 2 && p.nivel === "completo"))) {
+    document.getElementById("app").innerHTML = '<div class="empty">No tienes permiso para registrar clientes.</div>';
     return;
   }
 
@@ -574,5 +596,6 @@ function showMsg(txt, tipo) {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

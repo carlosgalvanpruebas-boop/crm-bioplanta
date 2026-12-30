@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agrotienda Bioplanta · Panel de Gestión de Accesos</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--v1:#33513a;--v2:#4f7c5a;--v3:#84a38c;--v4:#a9c2af;--vbg:#eaefeb;--vlt:#f4f8f5;--texto:#1a2e1a;--beige:#e6ceab;--vino:#984745}
@@ -140,8 +140,8 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
     <h3>Restablecer contraseña</h3>
     <p id="modal-clave-texto"></p>
     <div class="field">
-      <label>Nueva contraseña (mínimo 6 caracteres)</label>
-      <input type="text" id="input-nueva-clave" placeholder="Ej: Bioplanta2026">
+      <label>Nueva contraseña (mínimo 10, con letras y números)</label>
+      <input type="text" id="input-nueva-clave" placeholder="Mínimo 10, con letras y números">
     </div>
     <div class="msg err" id="msg-clave" style="display:none"></div>
     <div class="modal-btns">
@@ -155,6 +155,9 @@ a:focus-visible,button:focus-visible,.btn:focus-visible,.btn-out:focus-visible,i
 const SUPABASE_URL = 'https://fpqogvxssnoarzgxcitc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccZF-8tenblFEah5lXfd3w_mYTHMtMC';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Las reglas propias del CRM se muestran tal cual; los errores internos de la
+// base se resumen, para no enseñar nombres de tablas ni columnas.
+const msjError = e => { console.error(e && e.code, e && e.message); return e && (e.code === 'P0001' || !e.code) && e.message ? e.message : e && e.code === '42501' ? 'No tienes permiso para esto.' : 'No se pudo completar. Intenta de nuevo o avisa al administrador.'; };
 // Los textos que escriben las personas se limpian antes de pintarlos: así un
 // nombre con código no se ejecuta en la pantalla de quien lo abre.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -183,7 +186,7 @@ function renderTablaEquipo() {
 
   perfiles.forEach(p => {
     html += `<tr data-fila="${p.id}">
-      <td class="nom-cell"><b>${esc(p.nombre)}</b><span>${esc(p.cargo)} · ${p.sede}${p.es_super_admin ? ' · 👑 Super Admin' : ''}</span></td>`;
+      <td class="nom-cell"><b>${esc(p.nombre)}</b><span>${esc(p.cargo)} · ${esc(p.sede)}${p.es_super_admin ? ' · 👑 Super Admin' : ''}</span></td>`;
 
     [1,2,3].forEach(mod => {
       const perm = permisoDe(p.id, mod);
@@ -204,8 +207,8 @@ function renderTablaEquipo() {
         ${p.es_super_admin ? '<span style="font-size:11px;color:#999">Sin acciones</span>' : `
         <button class="btn-mini btn-guardar" onclick="guardarPermisos('${p.id}')">💾 Guardar</button>
         <span class="guardado-ok" id="ok-${p.id}">✔ Guardado</span>
-        <button class="btn-mini btn-clave" onclick="abrirModalClave('${p.id}','${esc(p.nombre.replace(/'/g,"\\'"))}')">🔑 Restablecer clave</button>
-        <button class="btn-mini btn-borrar" onclick="abrirModalEliminar('${p.id}','${esc(p.nombre.replace(/'/g,"\\'"))}')">🗑️ Eliminar</button>
+        <button class="btn-mini btn-clave" data-clave-de="${esc(p.id)}">🔑 Restablecer clave</button>
+        <button class="btn-mini btn-borrar" data-eliminar-a="${esc(p.id)}">🗑️ Eliminar</button>
         `}
       </td>
     </tr>`;
@@ -243,7 +246,7 @@ async function guardarPermisos(perfilId) {
   btn.disabled = false; btn.textContent = '💾 Guardar';
 
   if (error) {
-    alert('No se pudo guardar: ' + error.message);
+    alert('No se pudo guardar: ' + msjError(error));
     return;
   }
 
@@ -255,6 +258,12 @@ async function guardarPermisos(perfilId) {
   setTimeout(() => ok.style.display = 'none', 2500);
 }
 
+const claveSegura = c => String(c || '').length >= 10 && /[a-záéíóúñ]/i.test(c) && /\d/.test(c);
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-clave-de],[data-eliminar-a]'); if (!b) return;
+  const id = b.dataset.claveDe || b.dataset.eliminarA, p = perfiles.find(x => x.id === id); if (!p) return;
+  (b.dataset.claveDe ? abrirModalClave : abrirModalEliminar)(id, p.nombre);
+});
 function abrirModalEliminar(id, nombre) {
   accionPendiente = { tipo: 'eliminar', id, nombre };
   document.getElementById('modal-eliminar-texto').textContent =
@@ -296,7 +305,7 @@ document.getElementById('btn-confirmar-eliminar').addEventListener('click', asyn
     cerrarModales();
     await cargarTodo();
   } catch (e) {
-    alert('No se pudo eliminar: ' + e.message);
+    alert('No se pudo eliminar: ' + msjError(e));
   }
   btn.disabled = false; btn.textContent = 'Sí, eliminar';
 });
@@ -305,8 +314,8 @@ document.getElementById('btn-confirmar-clave').addEventListener('click', async (
   if (!accionPendiente || accionPendiente.tipo !== 'clave') return;
   const nueva = document.getElementById('input-nueva-clave').value;
   const msg = document.getElementById('msg-clave');
-  if (!nueva || nueva.length < 6) {
-    msg.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+  if (!claveSegura(nueva)) {
+    msg.textContent = 'La contraseña debe tener al menos 10 caracteres, con letras y números.';
     msg.style.display = 'block';
     return;
   }
@@ -317,7 +326,7 @@ document.getElementById('btn-confirmar-clave').addEventListener('click', async (
     cerrarModales();
     alert('Contraseña actualizada. Ahora compártesela a la persona.');
   } catch (e) {
-    msg.textContent = e.message;
+    msg.textContent = msjError(e);
     msg.style.display = 'block';
   }
   btn.disabled = false; btn.textContent = 'Guardar contraseña';
@@ -348,7 +357,7 @@ function renderFormNuevo() {
         <div class="field"><label>Cargo</label><input type="text" id="nuevo-cargo" placeholder="Ej: Mostrador"></div>
         <div class="field"><label>Correo (será su usuario)</label><input type="email" id="nuevo-correo" placeholder="correo@bioplanta.co"></div>
         <div class="field"><label>Sede</label><select id="nuevo-sede">${optsSede}</select></div>
-        <div class="field"><label>Contraseña inicial (mín. 6 caracteres)</label><input type="text" id="nuevo-clave" placeholder="Ej: Bioplanta2026"></div>
+        <div class="field"><label>Contraseña inicial (mín. 10, con letras y números)</label><input type="text" id="nuevo-clave" placeholder="Mínimo 10, con letras y números"></div>
       </div>
       <div class="perm-inicial">${permHtml}</div>
       <div class="msg err" id="msg-nuevo" style="display:none"></div>
@@ -378,8 +387,8 @@ async function crearEmpleado() {
     msgErr.style.display = 'block';
     return;
   }
-  if (password.length < 6) {
-    msgErr.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+  if (!claveSegura(password)) {
+    msgErr.textContent = 'La contraseña debe tener al menos 10 caracteres, con letras y números.';
     msgErr.style.display = 'block';
     return;
   }
@@ -405,7 +414,7 @@ async function crearEmpleado() {
 
     if (filas.length) {
       const { error } = await sb.from('permisos_modulo').insert(filas);
-      if (error) throw new Error('El usuario se creó, pero hubo un problema guardando sus permisos: ' + error.message);
+      if (error) throw new Error('El usuario se creó, pero hubo un problema guardando sus permisos: ' + msjError(error));
     }
 
     msgOk.textContent = `¡Listo! ${nombre} ya puede entrar con su correo y contraseña.`;
@@ -416,7 +425,7 @@ async function crearEmpleado() {
     document.getElementById('nuevo-clave').value = '';
     await cargarTodo();
   } catch (e) {
-    msgErr.textContent = e.message;
+    msgErr.textContent = msjError(e);
     msgErr.style.display = 'block';
   }
 
@@ -461,5 +470,6 @@ async function cargarTodo() {
 })();
 </script>
 
+<script src="comun.js" defer></script>
 </body>
 </html>

@@ -123,6 +123,17 @@ const ALIAS = {
   cancelado: ['cancelado'],
 };
 
+// Busca la fila de títulos aunque el archivo traiga filas vacías o un
+// encabezado encima (30-dic-2026: SAP dejó 33.000 filas vacías arriba).
+function filasDeHoja(hoja) {
+  if (!hoja || !hoja['!ref']) return [];
+  const rango = XLSX.utils.decode_range(hoja['!ref']);
+  const fila = XLSX.utils.sheet_to_json(hoja, { header: 1, defval: null, blankrows: true })
+    .findIndex(r => { const m = mapaColumnas(r); return m.factura && m.producto; });
+  if (fila > 0) rango.s.r += fila;
+  return XLSX.utils.sheet_to_json(hoja, { defval: null, range: rango });
+}
+
 function sedeDeCentroCosto(valor) {
   const v = String(valor || '').trim().toUpperCase();
   if (v === 'CHIGOROD' || v === 'CAREPA') return 'Chigorodó';
@@ -299,7 +310,7 @@ function bind() {
     // que compartan las mismas columnas de SAP. Las filas de todas las
     // hojas se juntan antes de aplicar el filtro de siempre.
     const hojas = wb.SheetNames
-      .map(nombre => ({ nombre, filas: XLSX.utils.sheet_to_json(wb.Sheets[nombre], { defval: null }) }))
+      .map(nombre => ({ nombre, filas: filasDeHoja(wb.Sheets[nombre]) }))
       .filter(h => h.filas.length);
     let json = hojas.flatMap(h => h.filas);
     if (!json.length) { alert('El archivo no tiene filas.'); return; }
